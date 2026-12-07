@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the static page and its animation assets before deployment."""
 
+from collections import Counter
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -23,18 +24,27 @@ class ResourceParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.resources = []
+        self.ids = Counter()
+        self.local_anchors = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if attrs.get("id"):
+            self.ids[attrs["id"]] += 1
         for attribute in ("src", "href"):
             value = attrs.get(attribute, "")
             if value.startswith("./"):
                 self.resources.append(value)
+            if attribute == "href":
+                parts = urlsplit(value)
+                if not parts.netloc and parts.path in ("", ".", "./") and parts.fragment:
+                    self.local_anchors.append(unquote(parts.fragment))
 
 
 def check_file(base, value, missing):
     path = unquote(urlsplit(value).path)
-    if path and not (base / path).is_file():
+    # A relative homepage link (./ or ./#section) is a directory, not an asset.
+    if path not in ("", ".", "./") and not (base / path).is_file():
         missing.append(str(base.relative_to(SITE) / path))
 
 
@@ -92,6 +102,22 @@ def main():
     errors = []
     if ROOT_CHUNK_RE.search(html):
         errors.append("root-relative Next.js chunk URLs must be project-relative")
+
+    # Section targets must exist in both the saved HTML and the React render,
+    # which replaces that HTML when the bundled client starts.
+    for section in ("services", "portfolio", "tools", "about"):
+        if parser.ids[section] != 1:
+            errors.append(f"expected exactly one saved #{section} section")
+    for anchor in set(parser.local_anchors):
+        if not parser.ids[anchor]:
+            errors.append(f"local link points to missing #{anchor} section")
+    for section in ("services", "portfolio", "about"):
+        if f'\\\"id\\\":\\\"{section}\\\"' not in html:
+            errors.append(f"React page data is missing the #{section} section")
+    tools_chunk = SITE / "_next/static/immutable/chunks/0xtdzigyu1nc8.js"
+    if 'id:"tools"' not in tools_chunk.read_text(encoding="utf-8"):
+        errors.append("React page bundle is missing the #tools section")
+
     check_robot(errors)
     if missing or errors:
         if missing:

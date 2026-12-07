@@ -1,0 +1,282 @@
+/* Browser smoke tests for the saved page, served under a Pages-style subpath. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright-core');
+const chromiumBinary = require('@sparticuz/chromium').default;
+
+const site = path.resolve(__dirname, '../site');
+const prefix = '/RASSA/';
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
+  '.glb': 'model/gltf-binary',
+};
+const sections = [
+  ['خدمات ما', 'services'],
+  ['ابزارها', 'tools'],
+  ['درباره ما', 'about'],
+  ['نمونه کارها', 'portfolio'],
+];
+const categories = [
+  ['طراحی رابط کاربری', 'uiux'],
+  ['ادیت ویدیو', 'video-edit'],
+  ['توسعه و پیاده سازی', 'developing'],
+  ['طراحی سه بعدی', '3d-design'],
+];
+
+function createServer() {
+  return http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (!pathname.startsWith(prefix)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const name = pathname.slice(prefix.length) || 'index.html';
+    const file = path.resolve(site, name);
+    if (!file.startsWith(site + path.sep)) {
+      res.writeHead(403).end();
+      return;
+    }
+    fs.stat(file, (error, info) => {
+      if (error || !info.isFile()) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+      fs.createReadStream(file).pipe(res);
+    });
+  });
+}
+
+async function setup(browser, base, options = {}) {
+  const context = await browser.newContext({
+    viewport: options.mobile ? { width: 390, height: 844 } : { width: 1265, height: 635 },
+    isMobile: Boolean(options.mobile),
+    hasTouch: Boolean(options.mobile),
+    reducedMotion: options.motion || 'reduce',
+    javaScriptEnabled: !options.noJavaScript,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20_000);
+  const errors = [];
+  const remote = [];
+  const bad = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' && !/WebGL|\[Robot\] renderer unavailable/.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  page.on('response', response => {
+    if (response.status() >= 400) bad.push(`${response.status()} ${response.url()}`);
+  });
+  // Test navigation independently from slow or unavailable GPU hardware.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return ['webgl', 'webgl2', 'experimental-webgl'].includes(type)
+        ? null : original.call(this, type, ...args);
+    };
+  });
+  await context.route('**/*', route => {
+    const url = route.request().url();
+    if (url.startsWith(base)) return route.continue();
+    remote.push(url);
+    return route.abort();
+  });
+  await page.goto(base + (options.hash || ''), { waitUntil: 'load' });
+  if (!options.noJavaScript) await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
+  return { context, page, errors, remote, bad };
+}
+
+async function sectionIsVisible(page, id, hash) {
+  await page.waitForFunction(({ id, hash }) => {
+    const target = document.getElementById(id);
+    const navbar = document.querySelector('.navbar');
+    if (!target || !navbar || location.hash !== hash) return false;
+    const expectedTop = navbar.getBoundingClientRect().bottom + 24;
+    return Math.abs(target.getBoundingClientRect().top - expectedTop) < 55;
+  }, { id, hash }, { timeout: 20_000 });
+  assert.equal(new URL(page.url()).pathname, prefix);
+}
+
+async function categoryIsSelected(page, category) {
+  await page.waitForFunction(value => {
+    const tab = document.querySelector(`#portfolio [role="tab"][id$="-trigger-${value}"]`);
+    return tab && tab.getAttribute('data-state') === 'active';
+  }, category, { timeout: 15_000 });
+}
+
+async function currentDesktopLink(page, label) {
+  await page.waitForFunction(label => {
+    const current = document.querySelectorAll('.navbar a[aria-current="location"]');
+    return current.length === 1 && current[0].textContent.trim() === label;
+  }, label, { timeout: 15_000 });
+}
+
+async function clean(run) {
+  assert.deepEqual(run.errors, [], 'unexpected browser errors');
+  assert.deepEqual(run.remote, [], 'unexpected requests outside the project subpath');
+  assert.deepEqual(run.bad, [], 'failed local requests');
+  await run.context.close();
+}
+
+async function testDesktop(browser, base) {
+  const run = await setup(browser, base);
+  const { page } = run;
+  const navbar = page.locator('.navbar');
+
+  for (const [label, id] of sections) {
+    const link = navbar.getByRole('link', { name: label, exact: true });
+    assert.equal(await link.getAttribute('href'), `${base}#${id}`);
+    await link.click();
+    await sectionIsVisible(page, id, `#${id}`);
+    await currentDesktopLink(page, label);
+  }
+  for (const [label, category] of categories) {
+    await page.mouse.move(20, 200);
+    await navbar.getByRole('link', { name: 'نمونه کارها', exact: true }).hover();
+    const link = navbar.getByRole('link', { name: label, exact: true });
+    await link.waitFor({ state: 'visible' });
+    assert.equal(await link.getAttribute('href'), `${base}#portfolio-${category}`);
+    await link.click();
+    await sectionIsVisible(page, 'portfolio', `#portfolio-${category}`);
+    await categoryIsSelected(page, category);
+    await currentDesktopLink(page, 'نمونه کارها');
+  }
+
+  await page.goBack();
+  await sectionIsVisible(page, 'portfolio', '#portfolio-developing');
+  await categoryIsSelected(page, 'developing');
+  await page.goForward();
+  await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
+  await categoryIsSelected(page, '3d-design');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
+  await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
+  await categoryIsSelected(page, '3d-design');
+  await currentDesktopLink(page, 'نمونه کارها');
+
+  const logo = navbar.getByRole('link', { name: 'logo', exact: true });
+  assert.equal(await logo.getAttribute('href'), base);
+  await logo.click();
+  await page.waitForFunction(() => scrollY < 5 && !location.hash, null, { timeout: 20_000 });
+  await currentDesktopLink(page, 'صفحه اصلی');
+
+  const language = navbar.locator('[role="combobox"]:visible');
+  await language.click();
+  assert.equal(await page.getByRole('option', { name: /انگلیسی/ }).getAttribute('aria-disabled'), 'true');
+  await page.getByRole('option', { name: /فارسی/ }).click();
+  assert.equal(new URL(page.url()).pathname, prefix);
+
+  await navbar.getByRole('button', { name: 'شروع همکاری' }).click();
+  await page.waitForFunction(() => {
+    const box = document.getElementById('register-form').getBoundingClientRect();
+    return box.top > -100 && box.top < 500;
+  }, null, { timeout: 20_000 });
+  await clean(run);
+  console.log('Desktop menu, categories, history, refresh, logo, language and collaboration passed.');
+}
+
+async function testMobile(browser, base) {
+  const run = await setup(browser, base, { mobile: true });
+  const { page } = run;
+  const open = page.getByRole('button', { name: 'باز کردن منو' });
+  const menu = page.locator('[data-rassa-menu]');
+  for (const [label, id] of sections) {
+    await open.click();
+    await menu.waitFor({ state: 'visible' });
+    const link = menu.getByRole('link', { name: label, exact: true });
+    assert.equal(await link.getAttribute('href'), `${base}#${id}`);
+    await link.click();
+    await sectionIsVisible(page, id, `#${id}`);
+    await page.waitForFunction(() => document.querySelector('.navbar button[aria-label]')?.getAttribute('aria-expanded') === 'false');
+    await open.click();
+    await menu.waitFor({ state: 'visible' });
+    assert.equal(await menu.getByRole('link', { name: label, exact: true }).getAttribute('aria-current'), 'location');
+    // The saved design dims the navbar with a close-on-click backdrop.
+    const box = await page.getByRole('button', { name: 'بستن منو' }).boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForFunction(() => document.querySelector('.navbar button[aria-label]')?.getAttribute('aria-expanded') === 'false');
+  }
+  await open.click();
+  await menu.getByRole('link', { name: 'صفحه اصلی', exact: true }).click();
+  await page.waitForFunction(() => scrollY < 5 && !location.hash, null, { timeout: 20_000 });
+  await page.locator('.navbar').getByRole('button', { name: 'شروع همکاری' }).click();
+  await page.waitForFunction(() => {
+    const box = document.getElementById('register-form').getBoundingClientRect();
+    return box.top > -100 && box.top < 650;
+  }, null, { timeout: 20_000 });
+  await page.locator('.navbar').getByRole('link', { name: 'logo', exact: true }).click();
+  await page.waitForFunction(() => scrollY < 5 && !location.hash, null, { timeout: 20_000 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await clean(run);
+  console.log('Mobile menu, section navigation, collaboration and active indicators passed.');
+}
+
+async function testDirectLinkAndMotion(browser, base) {
+  const deep = await setup(browser, base, { hash: '#portfolio-video-edit' });
+  await sectionIsVisible(deep.page, 'portfolio', '#portfolio-video-edit');
+  await categoryIsSelected(deep.page, 'video-edit');
+  await currentDesktopLink(deep.page, 'نمونه کارها');
+  await clean(deep);
+
+  const animated = await setup(browser, base, { motion: 'no-preference' });
+  const nav = animated.page.locator('.navbar');
+  await nav.getByRole('link', { name: 'خدمات ما', exact: true }).click();
+  await nav.getByRole('link', { name: 'درباره ما', exact: true }).click();
+  await sectionIsVisible(animated.page, 'about', '#about');
+  await clean(animated);
+  console.log('Direct category links and normal-motion navigation passed.');
+}
+
+async function testWithoutJavaScript(browser, base) {
+  const run = await setup(browser, base, { noJavaScript: true });
+  for (const [label, id] of sections) {
+    const link = run.page.locator('.navbar').getByRole('link', { name: label, exact: true });
+    assert.equal(await link.getAttribute('href'), `./#${id}`);
+    await link.click();
+    assert.equal(new URL(run.page.url()).hash, `#${id}`);
+  }
+  await clean(run);
+  console.log('Saved header links remain local without JavaScript.');
+}
+
+(async () => {
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}${prefix}`;
+  let browser;
+  try {
+    browser = await chromium.launch({
+      executablePath: await chromiumBinary.executablePath(),
+      args: chromiumBinary.args,
+      headless: true,
+    });
+    await testDesktop(browser, base);
+    await testMobile(browser, base);
+    await testDirectLinkAndMotion(browser, base);
+    await testWithoutJavaScript(browser, base);
+    console.log('Navigation browser tests passed.');
+  } finally {
+    if (browser) await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
