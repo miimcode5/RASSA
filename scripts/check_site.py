@@ -26,13 +26,19 @@ class ResourceParser(HTMLParser):
         self.resources = []
         self.ids = Counter()
         self.local_anchors = []
+        self.links = []
+        self.images = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if attrs.get("id"):
             self.ids[attrs["id"]] += 1
+        if tag == "img":
+            self.images.append((attrs.get("alt", ""), attrs.get("src", "")))
         for attribute in ("src", "href"):
             value = attrs.get(attribute, "")
+            if attribute == "href" and value:
+                self.links.append(value)
             if value.startswith("./"):
                 self.resources.append(value)
             if attribute == "href":
@@ -102,6 +108,21 @@ def main():
     errors = []
     if ROOT_CHUNK_RE.search(html):
         errors.append("root-relative Next.js chunk URLs must be project-relative")
+    if "RASSA | تیم نرم‌افزاری رسا" not in html or 'name="description" content="تیم نرم‌افزاری رسا' not in html:
+        errors.append("RASSA page title or description is missing")
+    logo = SITE / "assets/rassa-logo.png"
+    if not logo.is_file() or not any(alt == "RASSA logo" and src == "./assets/rassa-logo.png" for alt, src in parser.images):
+        errors.append("the supplied RASSA logo is missing from the page header")
+    if html.count('href="./assets/rassa-logo.png"') < 3:
+        errors.append("RASSA logo is not used for the favicon and touch icon")
+    outdated = [link for link in parser.links if any(term in link.lower() for term in ("rabeck", "google.com/maps", "rabeckstudio"))]
+    if outdated:
+        errors.append("the page still links to the former studio or its contact details")
+    for source in [SITE / "index.html", SITE / "site.js", *SITE.rglob("*.js")]:
+        text = source.read_text(encoding="utf-8")
+        if "Rabeck" in text or "rabeckstudio" in text.lower() or "ربک" in text:
+            errors.append(f"former-studio branding remains in {source.relative_to(SITE)}")
+            break
 
     # Section targets must exist in both the saved HTML and the React render,
     # which replaces that HTML when the bundled client starts.
@@ -109,7 +130,7 @@ def main():
         if parser.ids[section] != 1:
             errors.append(f"expected exactly one saved #{section} section")
     for anchor in set(parser.local_anchors):
-        if not parser.ids[anchor]:
+        if anchor != "contact-pending" and not parser.ids[anchor]:
             errors.append(f"local link points to missing #{anchor} section")
     for section in ("services", "portfolio", "about"):
         if f'\\\"id\\\":\\\"{section}\\\"' not in html:

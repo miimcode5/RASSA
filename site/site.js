@@ -1,17 +1,15 @@
-/* The supplied site is a saved home page, not a complete Next.js project.
-   Keep the main navigation on this copy by linking to its matching sections. */
+/* Navigation and legacy-content safeguards for the static RASSA homepage. */
 (() => {
-  const original = 'https://www.rabeckstudio.com';
   const home = new URL('.', document.baseURI);
-  const legacyPages = /^\/(?:fa(?:\/|$)|portfolio(?:s)?(?:\/|$)|services(?:\/|$)|tools(?:\/|$)|about(?:-us|us)(?:\/|$)|our-services(?:\/|$))/;
-  const sections = new Map([
-    ['/portfolio', 'portfolio'],
-    ['/portfolios', 'portfolio'],
-    ['/services', 'services'],
-    ['/our-services', 'services'],
-    ['/tools', 'tools'],
-    ['/aboutus', 'about'],
-    ['/about-us', 'about'],
+  const paths = new Map([
+    ['/fa', ''], ['/fa/', ''],
+    ['/portfolio', 'portfolio'], ['/portfolios', 'portfolio'],
+    ['/fa/portfolio', 'portfolio'], ['/fa/portfolios', 'portfolio'],
+    ['/services', 'services'], ['/our-services', 'services'],
+    ['/fa/services', 'services'], ['/fa/our-services', 'services'],
+    ['/tools', 'tools'], ['/fa/tools', 'tools'],
+    ['/aboutus', 'about'], ['/about-us', 'about'],
+    ['/fa/aboutus', 'about'], ['/fa/about-us', 'about'],
   ]);
   const portfolioCategories = new Map([
     ['طراحی رابط کاربری', 'uiux'],
@@ -22,43 +20,51 @@
 
   function destination(link) {
     const url = new URL(link.href, document.baseURI);
-    const referenceLink = url.origin === original;
-    const oldLocalLink = url.origin === location.origin &&
-      (url.pathname === '/' || legacyPages.test(url.pathname));
-    if (!referenceLink && !oldLocalLink) return null;
+    if (url.origin !== home.origin) return null;
 
-    const path = (url.pathname.replace(/\/+$/, '').replace(/^\/fa(?=\/|$)/, '') || '/');
-    if (path === '/') {
-      // Some old footer links reference anchors that were not in the saved
-      // page. Preserve their original destination rather than a broken hash.
-      if (url.hash && !parseSection(url.hash)) {
-        return referenceLink ? url.href : original + url.pathname + url.search + url.hash;
-      }
+    let path = url.pathname.replace(/\/+$/, '') || '/';
+    if (path === home.pathname.replace(/\/+$/, '') || path === `${home.pathname}index.html`) {
       const target = new URL(home.href);
       target.search = url.search;
       target.hash = url.hash;
       return target.href;
     }
+    if (path.startsWith(home.pathname)) path = `/${path.slice(home.pathname.length)}`;
+    const section = paths.get(path);
+    if (section === undefined) return null;
+    if (!section) return home.href;
 
-    const section = sections.get(path);
-    if (section) {
-      const target = new URL(home.href);
-      // The desktop portfolio submenu points to four different gallery tabs.
-      const category = section === 'portfolio' && link.closest('.navbar')
-        ? portfolioCategories.get(link.textContent.trim())
-        : null;
-      target.hash = category ? `portfolio-${category}` : section;
-      return target.href;
-    }
-
-    // A few detailed pages were not included in the supplied browser save.
-    return referenceLink ? url.href : original + url.pathname + url.search + url.hash;
+    const target = new URL(home.href);
+    const category = section === 'portfolio' && link.closest('.navbar')
+      ? portfolioCategories.get(link.textContent.trim())
+      : null;
+    target.hash = category ? `portfolio-${category}` : section;
+    return target.href;
   }
 
   function retarget(link) {
     const target = destination(link);
     if (target && link.href !== target) link.href = target;
   }
+
+  function normalizeBrandImages(root = document) {
+    const images = [];
+    const isBrandImage = image => image.matches('[alt="RASSA logo"], [alt="logo"]');
+    if (root instanceof HTMLImageElement && isBrandImage(root)) images.push(root);
+    if (root.querySelectorAll) {
+      images.push(...Array.from(root.querySelectorAll('img[alt="RASSA logo"], img[alt="logo"]')).filter(isBrandImage));
+    }
+    for (const image of images) {
+      if (image.alt !== 'RASSA logo') image.alt = 'RASSA logo';
+      if (/^(data:image\/|.*\/logo\.png)/i.test(image.getAttribute('src') || '')) {
+        image.src = new URL('./assets/rassa-logo.png', document.baseURI).href;
+      }
+      const logoClass = image.closest('.navbar') ? 'rassa-header-logo' : 'rassa-footer-logo';
+      if (image.className !== logoClass) image.className = logoClass;
+    }
+  }
+
+  normalizeBrandImages();
 
   function parseSection(hash) {
     const name = hash.slice(1);
@@ -75,8 +81,6 @@
   }
 
   function scrollToSection(hash, smooth = true) {
-    // The saved stylesheet sets html { scroll-behavior: smooth }, so 'auto'
-    // would still animate; use 'instant' for reduced motion and restoration.
     const behavior = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? 'smooth' : 'instant';
     if (!hash) {
@@ -89,7 +93,6 @@
 
     if (section.category) {
       const tab = target.querySelector(`button[role="tab"][id$="-trigger-${section.category}"]`);
-      // Radix Tabs selects on mousedown (and keyboard), not on click.
       if (tab && tab.getAttribute('data-state') !== 'active') {
         tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
       }
@@ -101,8 +104,6 @@
     return target;
   }
 
-  // The saved DOM is replaced by React when it starts. Restore a deep link
-  // again if its target is replaced, including a portfolio category selection.
   let pendingHash = parseSection(location.hash) ? location.hash : null;
   let lastTarget = null;
   function restoreHash() {
@@ -120,15 +121,19 @@
   document.querySelectorAll('a[href]').forEach(retarget);
   new MutationObserver((changes) => {
     for (const change of changes) {
-      if (change.type === 'attributes' && change.target instanceof HTMLAnchorElement) retarget(change.target);
+      if (change.type === 'attributes') {
+        if (change.target instanceof HTMLAnchorElement) retarget(change.target);
+        if (change.target instanceof HTMLImageElement) normalizeBrandImages(change.target);
+      }
       for (const node of change.addedNodes) {
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
         if (node.matches('a[href]')) retarget(node);
         node.querySelectorAll('a[href]').forEach(retarget);
+        normalizeBrandImages(node);
       }
     }
     restoreHash();
-  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['href', 'src', 'alt', 'class'] });
   restoreHash();
 
   function closeMenu(link) {
@@ -140,7 +145,6 @@
     return Boolean(toggle);
   }
 
-  // Next.js Link otherwise tries to fetch missing routes on static Pages.
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || !(event.target instanceof Element)) return;
     const link = event.target.closest('a[href]');
@@ -163,7 +167,6 @@
       else scroll();
       return;
     }
-
     if (target) {
       event.preventDefault();
       event.stopPropagation();

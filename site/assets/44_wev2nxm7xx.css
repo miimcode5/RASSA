@@ -4,6 +4,22 @@
 
 /* Keep deep-linked sections visible below the fixed navigation bar. */
 #services, #portfolio, #tools, #about { scroll-margin-top: 128px; }
+.rassa-header-logo, .rassa-footer-logo { object-fit: cover; border-radius: 7px; position: relative; z-index: 10; }
+.rassa-header-logo { width: 68px; height: 58px; }
+.rassa-footer-logo { width: 62px; height: 53px; }
+@media (max-width: 767px) { .rassa-header-logo { width: 61px; height: 52px; } }
 
 /* Keep the menu's own close control above the dimming backdrop. */
 .navbar:has(button[aria-expanded="true"]) { z-index: 70; }
+
+/* RASSA contact channels are being added separately; never expose the source studio's details. */
+a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none !important; }
+.col-span-4.ms-10.space-y-5.pt-6:has(a[href^="#contact-pending"])::after,
+.space-y-5.px-4:has(a[href^="#contact-pending"])::after {
+  content: "راه‌های ارتباط با تیم رسا به‌زودی اعلام می‌شود.";
+  display: block;
+  margin-top: 1rem;
+  color: rgb(239 242 248 / 65%);
+  font-size: 14px;
+  line-height: 1.8;
+}

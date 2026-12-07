@@ -139,6 +139,15 @@ async function testDesktop(browser, base) {
   const run = await setup(browser, base);
   const { page } = run;
   const navbar = page.locator('.navbar');
+  const brandLogo = navbar.locator('img[alt="RASSA logo"]');
+  await brandLogo.waitFor({ state: 'visible' });
+  await page.waitForFunction(() => {
+    const logo = document.querySelector('.navbar img[alt="RASSA logo"]');
+    return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.png');
+  });
+  assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
+  const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
+  assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);
 
   for (const [label, id] of sections) {
     const link = navbar.getByRole('link', { name: label, exact: true });
@@ -171,7 +180,7 @@ async function testDesktop(browser, base) {
   await categoryIsSelected(page, '3d-design');
   await currentDesktopLink(page, 'نمونه کارها');
 
-  const logo = navbar.getByRole('link', { name: 'logo', exact: true });
+  const logo = navbar.getByRole('link', { name: 'RASSA logo', exact: true });
   assert.equal(await logo.getAttribute('href'), base);
   await logo.click();
   await page.waitForFunction(() => scrollY < 5 && !location.hash, null, { timeout: 20_000 });
