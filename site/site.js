@@ -65,6 +65,47 @@
 
   normalizeBrandImages();
 
+  const teamPhotos = {
+    woman: './assets/reference/media/Unknow-Woman.06_hduzqupb8g.webp',
+    man: './assets/reference/media/Unknown-man2.1c2rc1bcu5v-j.webp',
+  };
+  const teamPhotoSlots = {
+    desktop: [[0, teamPhotos.woman], [6, teamPhotos.man], [11, teamPhotos.woman], [17, teamPhotos.man]],
+    mobile: [[4, teamPhotos.woman], [7, teamPhotos.man], [12, teamPhotos.woman], [14, teamPhotos.man]],
+  };
+
+  function normalizeTeamPhotos() {
+    const about = document.getElementById('about');
+    if (!about) return;
+    const photos = Array.from(about.querySelectorAll('img')).filter(image => image.closest('.relative.p-1'));
+    const desktop = window.matchMedia('(min-width: 1024px)').matches;
+    const slotName = desktop ? 'desktop' : 'mobile';
+    const slots = desktop ? teamPhotoSlots.desktop : teamPhotoSlots.mobile;
+    const active = new Map(slots);
+
+    photos.forEach((image, index) => {
+      const card = image.closest('.relative.p-1');
+      const source = active.get(index);
+      const display = source ? '' : 'none';
+      if (card.style.display !== display) card.style.display = display;
+      if (source) {
+        if (image.getAttribute('src') !== source) image.src = source;
+        if (image.alt !== 'تصویر نمونه برای عضو تیم رسا') image.alt = 'تصویر نمونه برای عضو تیم رسا';
+        if (image.dataset.rassaTeamSlot !== slotName) image.dataset.rassaTeamSlot = slotName;
+      } else {
+        image.removeAttribute('data-rassa-team-slot');
+      }
+    });
+  }
+
+  normalizeTeamPhotos();
+  const teamPhotoBreakpoint = window.matchMedia('(min-width: 1024px)');
+  if (teamPhotoBreakpoint.addEventListener) {
+    teamPhotoBreakpoint.addEventListener('change', normalizeTeamPhotos);
+  } else {
+    teamPhotoBreakpoint.addListener(normalizeTeamPhotos);
+  }
+
   function parseSection(hash) {
     const name = hash.slice(1);
     if (['services', 'portfolio', 'tools', 'about', 'register-form', 'we-are-here'].includes(name)) {
@@ -131,6 +172,7 @@
         normalizeBrandImages(node);
       }
     }
+    normalizeTeamPhotos();
     restoreHash();
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['href', 'src', 'alt', 'class'] });
   restoreHash();
