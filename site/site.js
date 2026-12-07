@@ -72,13 +72,51 @@
   const teamMembers = {
     alireza: { id: 'alireza', src: './assets/team/alireza-hajizade.webp', alt: 'ALIREZA HAJIZADE' },
     mojtaba: { id: 'mojtaba', src: './assets/team/mojtaba-mydani.webp', alt: 'مجتبی میدانی' },
-    seyed: { id: 'seyed', src: './assets/team/seyed-abolfazl-mirzazade.webp', alt: 'SEYED ABOLFAZL MIRZAZADE' },
+    seyed: { id: 'seyed', src: './assets/team/seyed-abolfazl-mirzazade.webp', alt: 'سید ابوالفضل میرزازاده' },
     mohhammad: { id: 'mohhammad', src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
   };
   const teamMemberSlots = {
     desktop: [[0, teamMembers.alireza], [6, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
     mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [14, teamMembers.mohhammad]],
   };
+
+  function ensureSeyedBio(card, image) {
+    let panel = card.querySelector('[data-rassa-team-bio="seyed"]');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.className = 'rassa-team-bio';
+      panel.dataset.rassaTeamBio = 'seyed';
+      panel.id = 'rassa-seyed-bio';
+      panel.setAttribute('role', 'tooltip');
+      panel.setAttribute('dir', 'rtl');
+      const avatar = document.createElement('img');
+      avatar.className = 'rassa-team-bio-avatar';
+      avatar.alt = '';
+      const copy = document.createElement('div');
+      copy.className = 'rassa-team-bio-copy';
+      const name = document.createElement('strong');
+      name.textContent = 'سید ابوالفضل میرزازاده';
+      const role = document.createElement('span');
+      role.textContent = 'توسعه دهنده بک اند';
+      copy.append(name, role);
+      panel.append(avatar, copy);
+      card.append(panel);
+    }
+    const avatar = panel.querySelector('.rassa-team-bio-avatar');
+    if (avatar && avatar.src !== image.src) avatar.src = image.src;
+    card.tabIndex = 0;
+    card.setAttribute('aria-label', 'سید ابوالفضل میرزازاده، توسعه دهنده بک اند');
+    card.setAttribute('aria-describedby', 'rassa-seyed-bio');
+  }
+
+  function removeSeyedBio(card) {
+    const panel = card.querySelector('[data-rassa-team-bio="seyed"]');
+    if (!panel) return;
+    panel.remove();
+    card.removeAttribute('tabindex');
+    card.removeAttribute('aria-label');
+    card.removeAttribute('aria-describedby');
+  }
 
   function normalizeTeamPhotos() {
     const about = document.getElementById('about');
@@ -103,6 +141,8 @@
       } else {
         image.removeAttribute('data-rassa-member-id');
       }
+      if (member?.id === 'seyed') ensureSeyedBio(card, image);
+      else removeSeyedBio(card);
     });
   }
 

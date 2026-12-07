@@ -128,8 +128,8 @@ async function currentDesktopLink(page, label) {
   }, label, { timeout: 15_000 });
 }
 
-async function assertTeamRoster(page) {
-  await page.waitForFunction(() => {
+async function assertTeamRoster(page, noJavaScript = false) {
+  await page.waitForFunction(noJavaScript => {
     const photos = [...document.querySelectorAll('#about img:not(.rassa-team-bio-avatar)')].filter(image => {
       const card = image.closest('.relative.p-1');
       const bounds = card?.getBoundingClientRect();
@@ -141,13 +141,18 @@ async function assertTeamRoster(page) {
     const placeholderFiles = new Set(placeholders.map(image => new URL(image.src).pathname.split('/').pop()));
     const images = [...document.querySelectorAll('#about img:not(.rassa-team-bio-avatar)')];
     const mojtaba = images.find(image => image.dataset.rassaMemberId === 'mojtaba');
+    const seyed = images.find(image => image.dataset.rassaMemberId === 'seyed');
     const expectedCount = innerWidth >= 1024 ? 13 : 9;
+    const seyedIndex = innerWidth >= 1024 ? 6 : 7;
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
       placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
       images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&
+      (noJavaScript || images.indexOf(seyed) === seyedIndex) &&
+      new URL(seyed.src).pathname.endsWith('/seyed-abolfazl-mirzazade.webp') &&
+      seyed.alt === 'سید ابوالفضل میرزازاده' &&
       placeholderFiles.has('Unknow-Woman.06_hduzqupb8g.webp') &&
       placeholderFiles.has('Unknown-man2.1c2rc1bcu5v-j.webp');
-  }, null, { timeout: 10_000 });
+  }, noJavaScript, { timeout: 10_000 });
 }
 
 async function assertMojtabaHoverCard(page) {
@@ -180,6 +185,47 @@ async function assertMojtabaHoverCard(page) {
   await page.waitForFunction(() => !document.querySelector('#rassa-mojtaba-hover-tooltip'));
 }
 
+async function assertSeyedHoverCard(page, keyboardOnly = false) {
+  const portrait = page.locator('#about img[data-rassa-member-id="seyed"]');
+  const card = portrait.locator('xpath=ancestor::div[contains(@class,"relative")][1]');
+  const bio = card.locator('[data-rassa-team-bio="seyed"]');
+  assert.equal(await bio.evaluate(node => getComputedStyle(node).visibility), 'hidden');
+
+  if (!keyboardOnly) {
+    await portrait.evaluate(image => image.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(700);
+    await portrait.hover();
+    await page.waitForFunction(() => {
+      const portrait = document.querySelector('#about img[data-rassa-member-id="seyed"]');
+      const bio = document.querySelector('#about [data-rassa-team-bio="seyed"]');
+      const avatar = bio?.querySelector('.rassa-team-bio-avatar');
+      return bio && getComputedStyle(bio).visibility === 'visible' && Number(getComputedStyle(bio).opacity) > 0.9 &&
+        avatar?.src === portrait.src && bio.textContent.includes('سید ابوالفضل میرزازاده') &&
+        bio.textContent.includes('توسعه دهنده بک اند');
+    });
+    await page.mouse.move(5, 5);
+    await page.waitForFunction(() => {
+      const bio = document.querySelector('#about [data-rassa-team-bio="seyed"]');
+      return bio && getComputedStyle(bio).visibility === 'hidden';
+    });
+  }
+
+  await card.focus();
+  await page.waitForFunction(() => {
+    const card = document.querySelector('#about img[data-rassa-member-id="seyed"]')?.closest('.relative.p-1');
+    const bio = card?.querySelector('[data-rassa-team-bio="seyed"]');
+    return document.activeElement === card && card?.getAttribute('aria-describedby') === 'rassa-seyed-bio' &&
+      card?.getAttribute('aria-label') === 'سید ابوالفضل میرزازاده، توسعه دهنده بک اند' &&
+      getComputedStyle(card).outlineStyle === 'solid' && bio?.getAttribute('role') === 'tooltip' &&
+      getComputedStyle(bio).visibility === 'visible';
+  });
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(() => {
+    const bio = document.querySelector('#about [data-rassa-team-bio="seyed"]');
+    return bio && getComputedStyle(bio).visibility === 'hidden';
+  });
+}
+
 async function clean(run) {
   assert.deepEqual(run.errors, [], 'unexpected browser errors');
   assert.deepEqual(run.remote, [], 'unexpected requests outside the project subpath');
@@ -199,6 +245,7 @@ async function testDesktop(browser, base) {
   });
   await assertTeamRoster(page);
   await assertMojtabaHoverCard(page);
+  await assertSeyedHoverCard(page);
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
   assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);
@@ -259,6 +306,7 @@ async function testMobile(browser, base) {
   const run = await setup(browser, base, { mobile: true });
   const { page } = run;
   await assertTeamRoster(page);
+  await assertSeyedHoverCard(page, true);
   const open = page.getByRole('button', { name: 'باز کردن منو' });
   const menu = page.locator('[data-rassa-menu]');
   for (const [label, id] of sections) {
@@ -307,9 +355,9 @@ async function testDirectLinkAndMotion(browser, base) {
 
 async function testWithoutJavaScript(browser, base) {
   const run = await setup(browser, base, { noJavaScript: true });
-  await assertTeamRoster(run.page);
+  await assertTeamRoster(run.page, true);
   await run.page.setViewportSize({ width: 390, height: 844 });
-  await assertTeamRoster(run.page);
+  await assertTeamRoster(run.page, true);
   await run.page.setViewportSize({ width: 1265, height: 635 });
   for (const [label, id] of sections) {
     const link = run.page.locator('.navbar').getByRole('link', { name: label, exact: true });
