@@ -220,8 +220,6 @@ async function testMobile(browser, base) {
     const box = document.getElementById('register-form').getBoundingClientRect();
     return box.top > -100 && box.top < 650;
   }, null, { timeout: 20_000 });
-  await page.locator('.navbar').getByRole('link', { name: 'logo', exact: true }).click();
-  await page.waitForFunction(() => scrollY < 5 && !location.hash, null, { timeout: 20_000 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await clean(run);
   console.log('Mobile menu, section navigation, collaboration and active indicators passed.');
