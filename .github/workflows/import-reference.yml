@@ -1,0 +1,27 @@
+name: Import missing reference media
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: github.ref == 'refs/heads/arena/75889911-rassa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/75889911-rassa
+      - name: Download and validate referenced public media
+        run: python3 scripts/fetch_reference_assets.py
+      - name: Save imported files to the current branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/assets/reference
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add reference animation assets'
+            git push origin HEAD:refs/heads/arena/75889911-rassa
+          fi
