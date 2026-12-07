@@ -130,7 +130,7 @@ async function currentDesktopLink(page, label) {
 
 async function assertTeamRoster(page) {
   await page.waitForFunction(() => {
-    const photos = [...document.querySelectorAll('#about img')].filter(image => {
+    const photos = [...document.querySelectorAll('#about img:not(.rassa-team-bio-avatar)')].filter(image => {
       const card = image.closest('.relative.p-1');
       const bounds = card?.getBoundingClientRect();
       return card && getComputedStyle(card).display !== 'none' && bounds.width > 0 && bounds.height > 0;
@@ -139,17 +139,45 @@ async function assertTeamRoster(page) {
     const placeholders = photos.filter(image => image.dataset.rassaTeamRole === 'placeholder');
     const memberNames = new Set(members.map(image => image.alt));
     const placeholderFiles = new Set(placeholders.map(image => new URL(image.src).pathname.split('/').pop()));
-    const images = [...document.querySelectorAll('#about img')];
+    const images = [...document.querySelectorAll('#about img:not(.rassa-team-bio-avatar)')];
     const mojtaba = images.find(image => image.dataset.rassaMemberId === 'mojtaba');
-    const bio = mojtaba?.closest('.relative.p-1')?.querySelector('.rassa-team-bio');
     const expectedCount = innerWidth >= 1024 ? 13 : 9;
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
       placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
       images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&
-      bio?.textContent.includes('مجتبی میدانی') && bio.textContent.includes('توسعه‌دهنده فرانت‌اند، مدیر هوش مصنوعی') &&
       placeholderFiles.has('Unknow-Woman.06_hduzqupb8g.webp') &&
       placeholderFiles.has('Unknown-man2.1c2rc1bcu5v-j.webp');
   }, null, { timeout: 10_000 });
+}
+
+async function assertMojtabaHoverCard(page) {
+  const portrait = page.locator('#about img[data-rassa-member-id="mojtaba"]');
+  const card = portrait.locator('xpath=ancestor::div[contains(@class,"relative")][1]');
+  await portrait.evaluate(image => image.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(900);
+  const tooltip = page.locator('#rassa-mojtaba-hover-tooltip');
+  await portrait.hover();
+  await page.waitForFunction(() => {
+    const portrait = document.querySelector('#about img[data-rassa-member-id="mojtaba"]');
+    const tooltip = document.querySelector('#rassa-mojtaba-hover-tooltip');
+    const avatar = tooltip?.querySelector('img');
+    return tooltip && getComputedStyle(tooltip).opacity > 0.9 && avatar &&
+      new URL(avatar.currentSrc).pathname.endsWith('/mojtaba-mydani.webp') &&
+      tooltip.textContent.includes('مجتبی میدانی') && tooltip.textContent.includes('توسعه‌دهنده فرانت‌اند، مدیر هوش مصنوعی');
+  });
+  await page.mouse.move(5, 5);
+  await page.waitForFunction(() => !document.querySelector('#rassa-mojtaba-hover-tooltip'));
+
+  await card.focus();
+  await page.waitForFunction(() => {
+    const card = document.querySelector('#about img[data-rassa-member-id="mojtaba"]')?.closest('.relative.p-1');
+    const tooltip = document.querySelector('#rassa-mojtaba-hover-tooltip');
+    return document.activeElement === card && card?.getAttribute('aria-describedby') === 'rassa-mojtaba-hover-tooltip' &&
+      getComputedStyle(card).outlineStyle === 'solid' && tooltip?.getAttribute('role') === 'tooltip' &&
+      Number(getComputedStyle(tooltip).opacity) > 0.9;
+  });
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(() => !document.querySelector('#rassa-mojtaba-hover-tooltip'));
 }
 
 async function clean(run) {
@@ -170,6 +198,7 @@ async function testDesktop(browser, base) {
     return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.png');
   });
   await assertTeamRoster(page);
+  await assertMojtabaHoverCard(page);
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
   assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);

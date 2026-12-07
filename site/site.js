@@ -80,25 +80,11 @@
     mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [14, teamMembers.mohhammad]],
   };
 
-  function ensureMojtabaBio(card) {
-    let panel = card.querySelector('[data-rassa-team-bio="mojtaba"]');
-    if (panel) return;
-    panel = document.createElement('div');
-    panel.className = 'rassa-team-bio';
-    panel.dataset.rassaTeamBio = 'mojtaba';
-    panel.setAttribute('dir', 'rtl');
-    const name = document.createElement('strong');
-    name.textContent = 'مجتبی میدانی';
-    const role = document.createElement('span');
-    role.textContent = 'توسعه‌دهنده فرانت‌اند، مدیر هوش مصنوعی';
-    panel.append(name, role);
-    card.append(panel);
-  }
-
   function normalizeTeamPhotos() {
     const about = document.getElementById('about');
     if (!about) return;
-    const photos = Array.from(about.querySelectorAll('img')).filter(image => image.closest('.relative.p-1'));
+    const photos = Array.from(about.querySelectorAll('img')).filter(image =>
+      image.closest('.relative.p-1') && !image.classList.contains('rassa-team-bio-avatar'));
     const desktop = window.matchMedia('(min-width: 1024px)').matches;
     const members = new Map(desktop ? teamMemberSlots.desktop : teamMemberSlots.mobile);
 
@@ -117,7 +103,6 @@
       } else {
         image.removeAttribute('data-rassa-member-id');
       }
-      if (member?.id === 'mojtaba') ensureMojtabaBio(card);
     });
   }
 

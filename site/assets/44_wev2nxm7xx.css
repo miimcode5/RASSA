@@ -24,33 +24,7 @@ a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none 
   line-height: 1.8;
 }
 
-/* Mojtaba's portrait card carries his requested name and role. */
-#about .rassa-team-bio {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 8px);
-  right: -65px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 180px;
-  padding: 9px 12px;
-  border: 1px solid rgb(239 242 248 / 15%);
-  border-radius: 15px;
-  background: rgb(21 24 29 / 95%);
-  color: rgb(239 242 248 / 90%);
-  text-align: right;
-  box-shadow: 0 8px 22px rgb(0 0 0 / 22%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  font-family: Rokh, sans-serif;
-  line-height: 1.45;
-  pointer-events: none;
-}
-#about .rassa-team-bio strong { font-size: 14px; font-weight: 700; }
-#about .rassa-team-bio span { color: rgb(239 242 248 / 68%); font-size: 11px; }
-@media (max-width: 767px) {
-  #about .rassa-team-bio { right: -52px; width: 154px; padding: 7px 9px; }
-  #about .rassa-team-bio strong { font-size: 12px; }
-  #about .rassa-team-bio span { font-size: 10px; }
+#about .relative.p-1[aria-describedby="rassa-mojtaba-hover-tooltip"]:focus-visible {
+  outline: 2px solid #4FD6D6;
+  outline-offset: 3px;
 }
