@@ -23,11 +23,3 @@ a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none 
   font-size: 14px;
   line-height: 1.8;
 }
-
-/* The RASSA team roster has four portrait slots, with responsive alternatives. */
-#about .relative.p-1:has(img) { display: none; }
-#about .relative.p-1:has(img[data-rassa-team-slot="desktop"]) { display: flex; }
-@media (max-width: 1023px) {
-  #about .relative.p-1:has(img[data-rassa-team-slot="desktop"]) { display: none; }
-  #about .relative.p-1:has(img[data-rassa-team-slot="mobile"]) { display: flex; }
-}
