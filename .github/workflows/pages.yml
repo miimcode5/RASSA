@@ -36,6 +36,7 @@ jobs:
       - name: Test navigation in a browser
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright-core install-deps chromium
           npm test
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
