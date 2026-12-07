@@ -30,16 +30,16 @@ a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none 
   outline-offset: 3px;
 }
 
-#about .rassa-team-bio[data-rassa-team-bio="seyed"] {
-  position: absolute;
-  z-index: 80;
-  top: 50%;
-  left: calc(100% + 8px);
+#rassa-seyed-bio {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
   gap: 9px;
   width: max-content;
-  max-width: min(260px, calc(100vw - 24px));
+  max-width: min(280px, calc(100vw - 16px));
   padding: 8px 12px;
   border: 1px solid rgb(239 242 248 / 20%);
   border-radius: 28px;
@@ -53,17 +53,16 @@ a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none 
   line-height: 1.35;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-50%) translateX(-4px) scale(.97);
-  transform-origin: left center;
-  transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  pointer-events: none;
+  transform: translateY(4px) scale(.97);
+  transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
 }
-#about .relative.p-1:has(img[data-rassa-member-id="seyed"]):hover > [data-rassa-team-bio="seyed"],
-#about .relative.p-1[aria-describedby="rassa-seyed-bio"]:focus-visible > [data-rassa-team-bio="seyed"] {
+#rassa-seyed-bio.is-open {
   opacity: 1;
   visibility: visible;
-  transform: translateY(-50%) translateX(0) scale(1);
+  transform: translateY(0) scale(1);
 }
-#about .rassa-team-bio-avatar {
+#rassa-seyed-bio .rassa-team-bio-avatar {
   flex: 0 0 40px;
   width: 40px;
   height: 40px;
@@ -72,21 +71,9 @@ a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none 
   object-fit: cover;
   object-position: center 24%;
 }
-#about .rassa-team-bio-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
-#about .rassa-team-bio[data-rassa-team-bio="seyed"] strong { font-size: 13px; font-weight: 700; white-space: nowrap; }
-#about .rassa-team-bio[data-rassa-team-bio="seyed"] span { color: rgb(239 242 248 / 70%); font-size: 10px; line-height: 1.3; }
-@media (max-width: 767px) {
-  #about .rassa-team-bio[data-rassa-team-bio="seyed"] {
-    top: calc(100% + 7px);
-    left: 0;
-    transform: translateY(-3px) scale(.97);
-    transform-origin: top left;
-  }
-  #about .relative.p-1:has(img[data-rassa-member-id="seyed"]):hover > [data-rassa-team-bio="seyed"],
-  #about .relative.p-1[aria-describedby="rassa-seyed-bio"]:focus-visible > [data-rassa-team-bio="seyed"] {
-    transform: translateY(0) scale(1);
-  }
-}
+#rassa-seyed-bio .rassa-team-bio-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+#rassa-seyed-bio strong { font-size: 13px; font-weight: 700; white-space: nowrap; }
+#rassa-seyed-bio span { color: rgb(239 242 248 / 70%); font-size: 10px; line-height: 1.3; }
 @media (prefers-reduced-motion: reduce) {
-  #about .rassa-team-bio[data-rassa-team-bio="seyed"] { transition: none; }
+  #rassa-seyed-bio { transition: none; }
 }

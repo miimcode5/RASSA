@@ -143,7 +143,7 @@ async function assertTeamRoster(page, noJavaScript = false) {
     const mojtaba = images.find(image => image.dataset.rassaMemberId === 'mojtaba');
     const seyed = images.find(image => image.dataset.rassaMemberId === 'seyed');
     const expectedCount = innerWidth >= 1024 ? 13 : 9;
-    const seyedIndex = innerWidth >= 1024 ? 6 : 7;
+    const seyedIndex = innerWidth >= 1024 ? 10 : 7;
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
       placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
       images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&
@@ -188,7 +188,7 @@ async function assertMojtabaHoverCard(page) {
 async function assertSeyedHoverCard(page, keyboardOnly = false) {
   const portrait = page.locator('#about img[data-rassa-member-id="seyed"]');
   const card = portrait.locator('xpath=ancestor::div[contains(@class,"relative")][1]');
-  const bio = card.locator('[data-rassa-team-bio="seyed"]');
+  const bio = page.locator('#rassa-seyed-bio');
   assert.equal(await bio.evaluate(node => getComputedStyle(node).visibility), 'hidden');
 
   if (!keyboardOnly) {
@@ -197,15 +197,22 @@ async function assertSeyedHoverCard(page, keyboardOnly = false) {
     await portrait.hover();
     await page.waitForFunction(() => {
       const portrait = document.querySelector('#about img[data-rassa-member-id="seyed"]');
-      const bio = document.querySelector('#about [data-rassa-team-bio="seyed"]');
+      const bio = document.querySelector('#rassa-seyed-bio');
       const avatar = bio?.querySelector('.rassa-team-bio-avatar');
       return bio && getComputedStyle(bio).visibility === 'visible' && Number(getComputedStyle(bio).opacity) > 0.9 &&
         avatar?.src === portrait.src && bio.textContent.includes('سید ابوالفضل میرزازاده') &&
         bio.textContent.includes('توسعه دهنده بک اند');
     });
+    const before = await bio.boundingBox();
+    const portraitBounds = await portrait.boundingBox();
+    await page.mouse.move(portraitBounds.x + 12, portraitBounds.y + 12);
+    await page.waitForTimeout(120);
+    const after = await bio.boundingBox();
+    assert.ok(Math.abs(after.x - before.x) > 5 || Math.abs(after.y - before.y) > 5,
+      'Seyed capsule should follow the pointer over his card');
     await page.mouse.move(5, 5);
     await page.waitForFunction(() => {
-      const bio = document.querySelector('#about [data-rassa-team-bio="seyed"]');
+      const bio = document.querySelector('#rassa-seyed-bio');
       return bio && getComputedStyle(bio).visibility === 'hidden';
     });
   }
@@ -213,7 +220,7 @@ async function assertSeyedHoverCard(page, keyboardOnly = false) {
   await card.focus();
   await page.waitForFunction(() => {
     const card = document.querySelector('#about img[data-rassa-member-id="seyed"]')?.closest('.relative.p-1');
-    const bio = card?.querySelector('[data-rassa-team-bio="seyed"]');
+    const bio = document.querySelector('#rassa-seyed-bio');
     return document.activeElement === card && card?.getAttribute('aria-describedby') === 'rassa-seyed-bio' &&
       card?.getAttribute('aria-label') === 'سید ابوالفضل میرزازاده، توسعه دهنده بک اند' &&
       getComputedStyle(card).outlineStyle === 'solid' && bio?.getAttribute('role') === 'tooltip' &&
@@ -221,7 +228,7 @@ async function assertSeyedHoverCard(page, keyboardOnly = false) {
   });
   await page.keyboard.press('Tab');
   await page.waitForFunction(() => {
-    const bio = document.querySelector('#about [data-rassa-team-bio="seyed"]');
+    const bio = document.querySelector('#rassa-seyed-bio');
     return bio && getComputedStyle(bio).visibility === 'hidden';
   });
 }

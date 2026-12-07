@@ -76,12 +76,12 @@
     mohhammad: { id: 'mohhammad', src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
   };
   const teamMemberSlots = {
-    desktop: [[0, teamMembers.alireza], [6, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
+    desktop: [[0, teamMembers.alireza], [10, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
     mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [14, teamMembers.mohhammad]],
   };
 
   function ensureSeyedBio(card, image) {
-    let panel = card.querySelector('[data-rassa-team-bio="seyed"]');
+    let panel = document.getElementById('rassa-seyed-bio');
     if (!panel) {
       panel = document.createElement('div');
       panel.className = 'rassa-team-bio';
@@ -100,19 +100,52 @@
       role.textContent = 'توسعه دهنده بک اند';
       copy.append(name, role);
       panel.append(avatar, copy);
-      card.append(panel);
+      document.body.append(panel);
     }
     const avatar = panel.querySelector('.rassa-team-bio-avatar');
     if (avatar && avatar.src !== image.src) avatar.src = image.src;
     card.tabIndex = 0;
     card.setAttribute('aria-label', 'سید ابوالفضل میرزازاده، توسعه دهنده بک اند');
     card.setAttribute('aria-describedby', 'rassa-seyed-bio');
+    if (!card.dataset.rassaSeyedEvents) {
+      const showAt = (x, y) => {
+        if (card.getAttribute('aria-describedby') !== 'rassa-seyed-bio') return;
+        const bounds = panel.getBoundingClientRect();
+        const gap = 16;
+        const left = x + bounds.width + gap > window.innerWidth ? x - bounds.width - gap : x + gap;
+        const top = y + bounds.height + gap > window.innerHeight ? y - bounds.height - gap : y + gap;
+        panel.style.left = `${Math.max(8, left)}px`;
+        panel.style.top = `${Math.max(8, top)}px`;
+        panel.classList.add('is-open');
+      };
+      card.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') showAt(event.clientX, event.clientY);
+      });
+      card.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'touch' && panel.classList.contains('is-open')) showAt(event.clientX, event.clientY);
+      });
+      card.addEventListener('pointerleave', () => {
+        if (card.getAttribute('aria-describedby') === 'rassa-seyed-bio' && document.activeElement !== card) {
+          panel.classList.remove('is-open');
+        }
+      });
+      card.addEventListener('focus', () => {
+        const bounds = card.getBoundingClientRect();
+        showAt(bounds.right, bounds.top + bounds.height / 2);
+      });
+      card.addEventListener('blur', () => {
+        if (card.getAttribute('aria-describedby') === 'rassa-seyed-bio' && !card.matches(':hover')) {
+          panel.classList.remove('is-open');
+        }
+      });
+      card.dataset.rassaSeyedEvents = 'true';
+    }
   }
 
   function removeSeyedBio(card) {
-    const panel = card.querySelector('[data-rassa-team-bio="seyed"]');
-    if (!panel) return;
-    panel.remove();
+    if (!card.dataset.rassaSeyedEvents) return;
+    const panel = document.getElementById('rassa-seyed-bio');
+    panel?.classList.remove('is-open');
     card.removeAttribute('tabindex');
     card.removeAttribute('aria-label');
     card.removeAttribute('aria-describedby');
