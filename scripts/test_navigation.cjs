@@ -143,7 +143,7 @@ async function assertTeamRoster(page, noJavaScript = false) {
     const mojtaba = images.find(image => image.dataset.rassaMemberId === 'mojtaba');
     const seyed = images.find(image => image.dataset.rassaMemberId === 'seyed');
     const expectedCount = innerWidth >= 1024 ? 13 : 9;
-    const seyedIndex = innerWidth >= 1024 ? 6 : 7;
+    const seyedIndex = innerWidth >= 1024 ? 10 : 7;
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
       placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
       images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&

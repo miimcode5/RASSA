@@ -76,7 +76,7 @@
     mohhammad: { id: 'mohhammad', src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
   };
   const teamMemberSlots = {
-    desktop: [[0, teamMembers.alireza], [6, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
+    desktop: [[0, teamMembers.alireza], [10, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
     mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [14, teamMembers.mohhammad]],
   };
 
