@@ -1,0 +1,54 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_9264_32472)">
+<rect width="48" height="48" rx="24" fill="#EFF2F8" fill-opacity="0.05"/>
+<g filter="url(#filter0_f_9264_32472)">
+<g clip-path="url(#clip1_9264_32472)">
+<path d="M24.0273 24C24.0273 21.7909 25.8182 20 28.0273 20C30.2365 20 32.0273 21.7909 32.0273 24C32.0273 26.2092 30.2364 28 28.0273 28C25.8182 28 24.0273 26.2091 24.0273 24Z" fill="#00BCFF"/>
+<path d="M16.0273 32C16.0273 29.7909 17.8182 28.0001 20.0273 28.0001L22.159 26.8746L24.0273 28.0001V32C24.0273 34.2092 22.2365 36 20.0273 36C17.8182 36 16.0273 34.2092 16.0273 32Z" fill="#00CF7F"/>
+<path d="M24.0282 12L21.8516 15.7814L24.0282 20H27.972C30.1812 20 31.972 18.2091 31.972 16C31.972 13.7909 30.1812 12 27.972 12H24.0282Z" fill="#FF7361"/>
+<path d="M15.9727 16C15.9727 18.2091 17.7635 20 19.9726 20L22.0945 20.8195L24.0287 20V12H19.9726C17.7635 12 15.9727 13.7909 15.9727 16Z" fill="#FF4D12"/>
+<path d="M16.0273 24C16.0273 26.2091 17.8182 28 20.0273 28H24.0273V19.9999H20.0273C17.8182 19.9999 16.0273 21.7908 16.0273 24Z" fill="#B659FF"/>
+</g>
+</g>
+<g opacity="0.7" filter="url(#filter1_f_9264_32472)">
+<g clip-path="url(#clip2_9264_32472)">
+<path d="M24.0273 24C24.0273 21.7909 25.8182 20 28.0273 20C30.2365 20 32.0273 21.7909 32.0273 24C32.0273 26.2092 30.2364 28 28.0273 28C25.8182 28 24.0273 26.2091 24.0273 24Z" fill="#00BCFF"/>
+<path d="M16.0273 32C16.0273 29.7909 17.8182 28.0001 20.0273 28.0001L22.159 26.8746L24.0273 28.0001V32C24.0273 34.2092 22.2365 36 20.0273 36C17.8182 36 16.0273 34.2092 16.0273 32Z" fill="#00CF7F"/>
+<path d="M24.0282 12L21.8516 15.7814L24.0282 20H27.972C30.1812 20 31.972 18.2091 31.972 16C31.972 13.7909 30.1812 12 27.972 12H24.0282Z" fill="#FF7361"/>
+<path d="M15.9727 16C15.9727 18.2091 17.7635 20 19.9726 20L22.0945 20.8195L24.0287 20V12H19.9726C17.7635 12 15.9727 13.7909 15.9727 16Z" fill="#FF4D12"/>
+<path d="M16.0273 24C16.0273 26.2091 17.8182 28 20.0273 28H24.0273V19.9999H20.0273C17.8182 19.9999 16.0273 21.7908 16.0273 24Z" fill="#B659FF"/>
+</g>
+</g>
+<g clip-path="url(#clip3_9264_32472)">
+<path d="M24.0273 24C24.0273 21.7909 25.8182 20 28.0273 20C30.2365 20 32.0273 21.7909 32.0273 24C32.0273 26.2092 30.2364 28 28.0273 28C25.8182 28 24.0273 26.2091 24.0273 24Z" fill="#00BCFF"/>
+<path d="M16.0273 32C16.0273 29.7909 17.8182 28.0001 20.0273 28.0001L22.159 26.8746L24.0273 28.0001V32C24.0273 34.2092 22.2365 36 20.0273 36C17.8182 36 16.0273 34.2092 16.0273 32Z" fill="#00CF7F"/>
+<path d="M24.0282 12L21.8516 15.7814L24.0282 20H27.972C30.1812 20 31.972 18.2091 31.972 16C31.972 13.7909 30.1812 12 27.972 12H24.0282Z" fill="#FF7361"/>
+<path d="M15.9727 16C15.9727 18.2091 17.7635 20 19.9726 20L22.0945 20.8195L24.0287 20V12H19.9726C17.7635 12 15.9727 13.7909 15.9727 16Z" fill="#FF4D12"/>
+<path d="M16.0273 24C16.0273 26.2091 17.8182 28 20.0273 28H24.0273V19.9999H20.0273C17.8182 19.9999 16.0273 21.7908 16.0273 24Z" fill="#B659FF"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_9264_32472" x="-12" y="-12" width="72" height="72" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="12" result="effect1_foregroundBlur_9264_32472"/>
+</filter>
+<filter id="filter1_f_9264_32472" x="10" y="10" width="28" height="28" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_9264_32472"/>
+</filter>
+<clipPath id="clip0_9264_32472">
+<rect width="48" height="48" rx="24" fill="white"/>
+</clipPath>
+<clipPath id="clip1_9264_32472">
+<rect width="24" height="24" fill="white" transform="translate(12 12)"/>
+</clipPath>
+<clipPath id="clip2_9264_32472">
+<rect width="24" height="24" fill="white" transform="translate(12 12)"/>
+</clipPath>
+<clipPath id="clip3_9264_32472">
+<rect width="24" height="24" fill="white" transform="translate(12 12)"/>
+</clipPath>
+</defs>
+</svg>
