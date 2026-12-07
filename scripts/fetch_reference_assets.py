@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fetch media used by the supplied Rabeck Studio browser snapshot.
 
-The recording and the snapshot reference a number of public files that were
-not included in the Dropbox save. This helper is run manually on a GitHub
-runner, since the development sandbox cannot reach the original website.
+The recording and the snapshot reference public files missing or converted in
+the Dropbox save. Run this optional helper only from an environment that can
+reach the original website. Normal deployment uses the checked-in assets.
 It downloads only the fixed, checked-in manifest; it never executes content.
 """
 

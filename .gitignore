@@ -1,2 +1,3 @@
 .cache/
 dropbox/
+__pycache__/

@@ -1,13 +1,22 @@
 #!/usr/bin/env python3
-"""Check that the saved page's relative resources exist before deployment."""
+"""Check the static page and its animation assets before deployment."""
 
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import re
+import struct
 import sys
 from urllib.parse import unquote, urlsplit
 
 SITE = Path(__file__).resolve().parents[1] / "site"
+ASSET_RE = re.compile(
+    r"\./assets/(?:[A-Za-z0-9_.()+%\-]+/)*[A-Za-z0-9_.()+%\-]+\."
+    r"(?:webp|png|jpe?g|svg|woff2?|ttf|otf|glb|hdr|mp3|mp4)\b",
+    re.IGNORECASE,
+)
+CHUNK_RE = re.compile(r"\./_next/static/immutable/chunks/[A-Za-z0-9._-]+\.js")
+ROOT_CHUNK_RE = re.compile(r"(?<!\.)/_next/static/immutable/chunks/[A-Za-z0-9._-]+\.js")
 
 
 class ResourceParser(HTMLParser):
@@ -20,20 +29,45 @@ class ResourceParser(HTMLParser):
         for attribute in ("src", "href"):
             value = attrs.get(attribute, "")
             if value.startswith("./"):
-                self.resources.append((tag, attribute, value))
+                self.resources.append(value)
 
 
 def check_file(base, value, missing):
     path = unquote(urlsplit(value).path)
     if path and not (base / path).is_file():
-        missing.append(f"{base.relative_to(SITE) / path}")
+        missing.append(str(base.relative_to(SITE) / path))
+
+
+def check_robot(errors):
+    model = SITE / "assets/reference/models/robot.glb"
+    environment = SITE / "assets/reference/models/robot-env.hdr"
+    try:
+        data = model.read_bytes()
+        if len(data) < 20 or data[:4] != b"glTF":
+            raise ValueError("not a GLB file")
+        version, length, json_length, chunk_type = struct.unpack_from("<III4s", data, 4)
+        if version != 2 or length != len(data) or chunk_type != b"JSON":
+            raise ValueError("invalid GLB header")
+        scene = json.loads(data[20 : 20 + json_length])
+        materials = {material.get("name") for material in scene.get("materials", [])}
+        if not {"Body", "Face", "R-eye", "L-eye"}.issubset(materials):
+            raise ValueError("robot materials are missing")
+    except (OSError, ValueError, struct.error) as error:
+        errors.append(f"robot model: {error}")
+    try:
+        with environment.open("rb") as source:
+            if not source.read(10).startswith((b"#?RADIANCE", b"#?RGBE")):
+                raise ValueError("not a Radiance HDR file")
+    except (OSError, ValueError) as error:
+        errors.append(f"robot lighting: {error}")
 
 
 def main():
+    html = (SITE / "index.html").read_text(encoding="utf-8")
     parser = ResourceParser()
-    parser.feed((SITE / "index.html").read_text(encoding="utf-8"))
+    parser.feed(html)
     missing = []
-    for tag, attribute, value in parser.resources:
+    for value in parser.resources:
         check_file(SITE, value, missing)
 
     for stylesheet in SITE.rglob("*.css"):
@@ -42,10 +76,34 @@ def main():
             if not value.startswith(("data:", "http:", "https:", "/")):
                 check_file(stylesheet.parent, value, missing)
 
-    if missing:
-        print("Missing local resources:", *sorted(set(missing)), sep="\n", file=sys.stderr)
+    # Dynamic tabs, carousels and the robot use paths inside bundled scripts,
+    # so HTML attributes alone are not enough to detect missing animation media.
+    dynamic_assets = set(ASSET_RE.findall(html))
+    for script in SITE.rglob("*.js"):
+        dynamic_assets.update(ASSET_RE.findall(script.read_text(encoding="utf-8")))
+    for value in dynamic_assets:
+        check_file(SITE, value, missing)
+
+    # React's serialized payload also names chunks. Root-relative chunk URLs
+    # would work at a domain root but fail under the /RASSA/ Pages project.
+    chunks = set(CHUNK_RE.findall(html))
+    for value in chunks:
+        check_file(SITE, value, missing)
+    errors = []
+    if ROOT_CHUNK_RE.search(html):
+        errors.append("root-relative Next.js chunk URLs must be project-relative")
+    check_robot(errors)
+    if missing or errors:
+        if missing:
+            print("Missing local resources:", *sorted(set(missing)), sep="\n", file=sys.stderr)
+        if errors:
+            print("Invalid site configuration or assets:", *errors, sep="\n", file=sys.stderr)
         return 1
-    print(f"Checked {len(parser.resources)} local HTML references and all CSS resources.")
+    print(
+        f"Checked {len(parser.resources)} local HTML references, all CSS resources, "
+        f"{len(chunks)} project-relative chunks, {len(dynamic_assets)} dynamic asset "
+        "paths and the 3D robot."
+    )
     return 0
 
 
