@@ -15,7 +15,7 @@ python3 scripts/check_site.py
 python3 -m http.server 8000 --directory site
 ```
 
-آزمون مرورگر منو، زیرمنو، تاریخچه، پیوند مستقیم و نسخهٔ موبایل را زیر مسیر `/RASSA/` بررسی می‌کند. برای اجرای آن در لینوکس با Node.js پشتیبانی‌شده و کتابخانه‌های سیستمی Chromium (در Ubuntu می‌توانید `npx playwright-core install-deps chromium` را اجرا کنید):
+آزمون مرورگر منو، زیرمنو، تاریخچه، پیوند مستقیم و نسخهٔ موبایل را زیر مسیر `/RASSA/` بررسی می‌کند. برای اجرای محلی آن در لینوکس با Node.js پشتیبانی‌شده و کتابخانه‌های سیستمی Chromium (در Ubuntu می‌توانید `npx playwright-core install-deps chromium` را اجرا کنید):
 
 ```sh
 npm ci

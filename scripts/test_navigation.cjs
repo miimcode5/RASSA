@@ -208,9 +208,8 @@ async function testMobile(browser, base) {
     await open.click();
     await menu.waitFor({ state: 'visible' });
     assert.equal(await menu.getByRole('link', { name: label, exact: true }).getAttribute('aria-current'), 'location');
-    // The saved design dims the navbar with a close-on-click backdrop.
-    const box = await page.getByRole('button', { name: 'بستن منو' }).boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    // The explicit close control must remain clickable above the dimming backdrop.
+    await page.getByRole('button', { name: 'بستن منو' }).click();
     await page.waitForFunction(() => document.querySelector('.navbar button[aria-label]')?.getAttribute('aria-expanded') === 'false');
   }
   await open.click();

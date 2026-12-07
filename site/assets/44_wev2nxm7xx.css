@@ -4,3 +4,6 @@
 
 /* Keep deep-linked sections visible below the fixed navigation bar. */
 #services, #portfolio, #tools, #about { scroll-margin-top: 128px; }
+
+/* Keep the menu's own close control above the dimming backdrop. */
+.navbar:has(button[aria-expanded="true"]) { z-index: 70; }

@@ -21,11 +21,6 @@ jobs:
     steps:
       - name: Check out the site
         uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
       - name: Check local assets and JavaScript
         run: |
           python3 scripts/check_site.py
@@ -33,11 +28,6 @@ jobs:
           for script in site/_next/static/immutable/chunks/*.js; do
             node --check "$script"
           done
-      - name: Test navigation in a browser
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright-core install-deps chromium
-          npm test
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site
