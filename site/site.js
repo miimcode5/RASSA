@@ -69,9 +69,15 @@
     woman: './assets/reference/media/Unknow-Woman.06_hduzqupb8g.webp',
     man: './assets/reference/media/Unknown-man2.1c2rc1bcu5v-j.webp',
   };
-  const teamPhotoSlots = {
-    desktop: [[0, teamPhotos.woman], [6, teamPhotos.man], [11, teamPhotos.woman], [17, teamPhotos.man]],
-    mobile: [[4, teamPhotos.woman], [7, teamPhotos.man], [12, teamPhotos.woman], [14, teamPhotos.man]],
+  const teamMembers = {
+    alireza: { src: './assets/team/alireza-hajizade.webp', alt: 'ALIREZA HAJIZADE' },
+    mojtaba: { src: './assets/team/mojtaba-mydani.webp', alt: 'MOJTABA MYDANI' },
+    seyed: { src: './assets/team/seyed-abolfazl-mirzazade.webp', alt: 'SEYED ABOLFAZL MIRZAZADE' },
+    mohhammad: { src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
+  };
+  const teamMemberSlots = {
+    desktop: [[0, teamMembers.alireza], [6, teamMembers.mojtaba], [15, teamMembers.seyed], [17, teamMembers.mohhammad]],
+    mobile: [[4, teamMembers.alireza], [7, teamMembers.mojtaba], [12, teamMembers.seyed], [14, teamMembers.mohhammad]],
   };
 
   function normalizeTeamPhotos() {
@@ -79,22 +85,18 @@
     if (!about) return;
     const photos = Array.from(about.querySelectorAll('img')).filter(image => image.closest('.relative.p-1'));
     const desktop = window.matchMedia('(min-width: 1024px)').matches;
-    const slotName = desktop ? 'desktop' : 'mobile';
-    const slots = desktop ? teamPhotoSlots.desktop : teamPhotoSlots.mobile;
-    const active = new Map(slots);
+    const members = new Map(desktop ? teamMemberSlots.desktop : teamMemberSlots.mobile);
 
     photos.forEach((image, index) => {
+      const member = members.get(index);
+      const source = member?.src || (index % 2 === 0 ? teamPhotos.woman : teamPhotos.man);
+      const alt = member?.alt || 'Sample portrait; not a RASSA team member';
+      const role = member ? 'member' : 'placeholder';
       const card = image.closest('.relative.p-1');
-      const source = active.get(index);
-      const display = source ? '' : 'none';
-      if (card.style.display !== display) card.style.display = display;
-      if (source) {
-        if (image.getAttribute('src') !== source) image.src = source;
-        if (image.alt !== 'تصویر نمونه برای عضو تیم رسا') image.alt = 'تصویر نمونه برای عضو تیم رسا';
-        if (image.dataset.rassaTeamSlot !== slotName) image.dataset.rassaTeamSlot = slotName;
-      } else {
-        image.removeAttribute('data-rassa-team-slot');
-      }
+      if (card.style.display) card.style.display = '';
+      if (image.getAttribute('src') !== source) image.src = source;
+      if (image.alt !== alt) image.alt = alt;
+      if (image.dataset.rassaTeamRole !== role) image.dataset.rassaTeamRole = role;
     });
   }
 

@@ -128,17 +128,22 @@ async function currentDesktopLink(page, label) {
   }, label, { timeout: 15_000 });
 }
 
-async function assertFourTeamPhotos(page) {
+async function assertTeamRoster(page) {
   await page.waitForFunction(() => {
     const photos = [...document.querySelectorAll('#about img')].filter(image => {
       const card = image.closest('.relative.p-1');
       const bounds = card?.getBoundingClientRect();
       return card && getComputedStyle(card).display !== 'none' && bounds.width > 0 && bounds.height > 0;
     });
-    const placeholders = new Set(photos.map(image => new URL(image.src).pathname.split('/').pop()));
-    return photos.length === 4 && placeholders.size === 2 &&
-      placeholders.has('Unknow-Woman.06_hduzqupb8g.webp') &&
-      placeholders.has('Unknown-man2.1c2rc1bcu5v-j.webp');
+    const members = photos.filter(image => image.dataset.rassaTeamRole === 'member');
+    const placeholders = photos.filter(image => image.dataset.rassaTeamRole === 'placeholder');
+    const memberNames = new Set(members.map(image => image.alt));
+    const placeholderFiles = new Set(placeholders.map(image => new URL(image.src).pathname.split('/').pop()));
+    const expectedCount = innerWidth >= 1024 ? 13 : 9;
+    return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
+      placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
+      placeholderFiles.has('Unknow-Woman.06_hduzqupb8g.webp') &&
+      placeholderFiles.has('Unknown-man2.1c2rc1bcu5v-j.webp');
   }, null, { timeout: 10_000 });
 }
 
@@ -159,7 +164,7 @@ async function testDesktop(browser, base) {
     const logo = document.querySelector('.navbar img[alt="RASSA logo"]');
     return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.png');
   });
-  await assertFourTeamPhotos(page);
+  await assertTeamRoster(page);
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
   assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);
@@ -219,7 +224,7 @@ async function testDesktop(browser, base) {
 async function testMobile(browser, base) {
   const run = await setup(browser, base, { mobile: true });
   const { page } = run;
-  await assertFourTeamPhotos(page);
+  await assertTeamRoster(page);
   const open = page.getByRole('button', { name: 'باز کردن منو' });
   const menu = page.locator('[data-rassa-menu]');
   for (const [label, id] of sections) {
@@ -268,9 +273,9 @@ async function testDirectLinkAndMotion(browser, base) {
 
 async function testWithoutJavaScript(browser, base) {
   const run = await setup(browser, base, { noJavaScript: true });
-  await assertFourTeamPhotos(run.page);
+  await assertTeamRoster(run.page);
   await run.page.setViewportSize({ width: 390, height: 844 });
-  await assertFourTeamPhotos(run.page);
+  await assertTeamRoster(run.page);
   await run.page.setViewportSize({ width: 1265, height: 635 });
   for (const [label, id] of sections) {
     const link = run.page.locator('.navbar').getByRole('link', { name: label, exact: true });
