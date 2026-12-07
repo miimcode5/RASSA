@@ -1,6 +1,12 @@
 name: Import missing reference media
 
 on:
+  push:
+    branches:
+      - arena/75889911-rassa
+    paths:
+      - .github/workflows/import-reference.yml
+      - scripts/reference-assets.txt
   workflow_dispatch:
 
 permissions:
