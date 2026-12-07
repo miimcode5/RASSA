@@ -70,15 +70,30 @@
     man: './assets/reference/media/Unknown-man2.1c2rc1bcu5v-j.webp',
   };
   const teamMembers = {
-    alireza: { src: './assets/team/alireza-hajizade.webp', alt: 'ALIREZA HAJIZADE' },
-    mojtaba: { src: './assets/team/mojtaba-mydani.webp', alt: 'MOJTABA MYDANI' },
-    seyed: { src: './assets/team/seyed-abolfazl-mirzazade.webp', alt: 'SEYED ABOLFAZL MIRZAZADE' },
-    mohhammad: { src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
+    alireza: { id: 'alireza', src: './assets/team/alireza-hajizade.webp', alt: 'ALIREZA HAJIZADE' },
+    mojtaba: { id: 'mojtaba', src: './assets/team/mojtaba-mydani.webp', alt: 'مجتبی میدانی' },
+    seyed: { id: 'seyed', src: './assets/team/seyed-abolfazl-mirzazade.webp', alt: 'SEYED ABOLFAZL MIRZAZADE' },
+    mohhammad: { id: 'mohhammad', src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
   };
   const teamMemberSlots = {
-    desktop: [[0, teamMembers.alireza], [6, teamMembers.mojtaba], [15, teamMembers.seyed], [17, teamMembers.mohhammad]],
-    mobile: [[4, teamMembers.alireza], [7, teamMembers.mojtaba], [12, teamMembers.seyed], [14, teamMembers.mohhammad]],
+    desktop: [[0, teamMembers.alireza], [6, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
+    mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [14, teamMembers.mohhammad]],
   };
+
+  function ensureMojtabaBio(card) {
+    let panel = card.querySelector('[data-rassa-team-bio="mojtaba"]');
+    if (panel) return;
+    panel = document.createElement('div');
+    panel.className = 'rassa-team-bio';
+    panel.dataset.rassaTeamBio = 'mojtaba';
+    panel.setAttribute('dir', 'rtl');
+    const name = document.createElement('strong');
+    name.textContent = 'مجتبی میدانی';
+    const role = document.createElement('span');
+    role.textContent = 'توسعه‌دهنده فرانت‌اند، مدیر هوش مصنوعی';
+    panel.append(name, role);
+    card.append(panel);
+  }
 
   function normalizeTeamPhotos() {
     const about = document.getElementById('about');
@@ -97,6 +112,12 @@
       if (image.getAttribute('src') !== source) image.src = source;
       if (image.alt !== alt) image.alt = alt;
       if (image.dataset.rassaTeamRole !== role) image.dataset.rassaTeamRole = role;
+      if (member?.id) {
+        if (image.dataset.rassaMemberId !== member.id) image.dataset.rassaMemberId = member.id;
+      } else {
+        image.removeAttribute('data-rassa-member-id');
+      }
+      if (member?.id === 'mojtaba') ensureMojtabaBio(card);
     });
   }
 

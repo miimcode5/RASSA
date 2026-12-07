@@ -139,9 +139,14 @@ async function assertTeamRoster(page) {
     const placeholders = photos.filter(image => image.dataset.rassaTeamRole === 'placeholder');
     const memberNames = new Set(members.map(image => image.alt));
     const placeholderFiles = new Set(placeholders.map(image => new URL(image.src).pathname.split('/').pop()));
+    const images = [...document.querySelectorAll('#about img')];
+    const mojtaba = images.find(image => image.dataset.rassaMemberId === 'mojtaba');
+    const bio = mojtaba?.closest('.relative.p-1')?.querySelector('.rassa-team-bio');
     const expectedCount = innerWidth >= 1024 ? 13 : 9;
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
       placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
+      images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&
+      bio?.textContent.includes('مجتبی میدانی') && bio.textContent.includes('توسعه‌دهنده فرانت‌اند، مدیر هوش مصنوعی') &&
       placeholderFiles.has('Unknow-Woman.06_hduzqupb8g.webp') &&
       placeholderFiles.has('Unknown-man2.1c2rc1bcu5v-j.webp');
   }, null, { timeout: 10_000 });
