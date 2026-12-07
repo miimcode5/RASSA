@@ -143,7 +143,7 @@ async function testDesktop(browser, base) {
   await brandLogo.waitFor({ state: 'visible' });
   await page.waitForFunction(() => {
     const logo = document.querySelector('.navbar img[alt="RASSA logo"]');
-    return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.svg');
+    return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.png');
   });
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
