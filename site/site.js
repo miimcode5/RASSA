@@ -57,7 +57,7 @@
     for (const image of images) {
       if (image.alt !== 'RASSA logo') image.alt = 'RASSA logo';
       if (/^(data:image\/|.*\/logo\.png)/i.test(image.getAttribute('src') || '')) {
-        image.src = new URL('./assets/rassa-logo.png', document.baseURI).href;
+        image.src = new URL('./assets/rassa-logo.svg', document.baseURI).href;
       }
       const logoClass = image.closest('.navbar') ? 'rassa-header-logo' : 'rassa-footer-logo';
       if (image.className !== logoClass) image.className = logoClass;

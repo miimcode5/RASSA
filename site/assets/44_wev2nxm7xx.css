@@ -4,10 +4,10 @@
 
 /* Keep deep-linked sections visible below the fixed navigation bar. */
 #services, #portfolio, #tools, #about { scroll-margin-top: 128px; }
-.rassa-header-logo, .rassa-footer-logo { object-fit: cover; border-radius: 7px; position: relative; z-index: 10; }
-.rassa-header-logo { width: 68px; height: 58px; }
-.rassa-footer-logo { width: 62px; height: 53px; }
-@media (max-width: 767px) { .rassa-header-logo { width: 61px; height: 52px; } }
+.rassa-header-logo, .rassa-footer-logo { object-fit: contain; position: relative; z-index: 10; }
+.rassa-header-logo { width: 80px; height: 64px; }
+.rassa-footer-logo { width: 74px; height: 59px; }
+@media (max-width: 767px) { .rassa-header-logo { width: 70px; height: 56px; } }
 
 /* Keep the menu's own close control above the dimming backdrop. */
 .navbar:has(button[aria-expanded="true"]) { z-index: 70; }

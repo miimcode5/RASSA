@@ -110,11 +110,13 @@ def main():
         errors.append("root-relative Next.js chunk URLs must be project-relative")
     if "RASSA | تیم نرم‌افزاری رسا" not in html or 'name="description" content="تیم نرم‌افزاری رسا' not in html:
         errors.append("RASSA page title or description is missing")
-    logo = SITE / "assets/rassa-logo.png"
-    if not logo.is_file() or not any(alt == "RASSA logo" and src == "./assets/rassa-logo.png" for alt, src in parser.images):
-        errors.append("the supplied RASSA logo is missing from the page header")
-    if html.count('href="./assets/rassa-logo.png"') < 3:
-        errors.append("RASSA logo is not used for the favicon and touch icon")
+    logo = SITE / "assets/rassa-logo.svg"
+    if not logo.is_file() or not any(alt == "RASSA logo" and src == "./assets/rassa-logo.svg" for alt, src in parser.images):
+        errors.append("the vector RASSA logo is missing from the page header")
+    if 'rel="shortcut icon" href="./assets/rassa-logo.svg"' not in html or 'rel="icon" href="./assets/rassa-logo.svg"' not in html:
+        errors.append("RASSA vector logo is not used as the favicon")
+    if 'rel="apple-touch-icon" href="./assets/rassa-touch-icon.png"' not in html:
+        errors.append("RASSA touch icon is missing")
     outdated = [link for link in parser.links if any(term in link.lower() for term in ("rabeck", "google.com/maps", "rabeckstudio"))]
     if outdated:
         errors.append("the page still links to the former studio or its contact details")
