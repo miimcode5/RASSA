@@ -303,6 +303,9 @@ async function testDesktop(browser, base) {
   const { page } = run;
   assert.match(await page.title(), /استودیو رسا/);
   assert.match(await page.locator('meta[name="description"]').getAttribute('content'), /^استودیو رسا/);
+  const heroCopy = await page.locator('h1').filter({ hasText: 'اما پر تجرب' }).evaluate(node => node.parentElement.innerText);
+  assert.match(heroCopy, /استودیو خلاقیــــــــــت رَسا/);
+  assert.doesNotMatch(heroCopy, /ما در استودیو رسا/);
   assert.doesNotMatch(await page.locator('body').innerText(), /تیم\s*نرم‌افزاری|تیم نرم افزاری/);
   const navbar = page.locator('.navbar');
   const brandLogo = navbar.locator('img[alt="RASSA logo"]');
