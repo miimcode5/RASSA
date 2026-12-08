@@ -165,6 +165,20 @@ async function assertTeamRoster(page, noJavaScript = false) {
   }, noJavaScript, { timeout: 10_000 });
 }
 
+async function assertNoOtherTeamCapsules(page) {
+  const placeholders = page.locator('#about img[data-rassa-team-role="placeholder"]:visible');
+  const count = await placeholders.count();
+  for (let index = 0; index < count; index += 1) {
+    const portrait = placeholders.nth(index);
+    await portrait.evaluate(image => image.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await portrait.hover();
+    await page.waitForTimeout(180);
+    assert.equal(await page.locator('body [class*="z-[100]"]').count(), 0,
+      `non-member card ${index} should not open a hover capsule`);
+  }
+  await page.mouse.move(5, 5);
+}
+
 async function assertMojtabaHoverCard(page) {
   const portrait = page.locator('#about img[data-rassa-member-id="mojtaba"]');
   const card = portrait.locator('xpath=ancestor::div[contains(@class,"relative")][1]');
@@ -291,6 +305,7 @@ async function testDesktop(browser, base) {
     return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.png');
   });
   await assertTeamRoster(page);
+  await assertNoOtherTeamCapsules(page);
   await assertMojtabaHoverCard(page);
   await assertSeyedHoverCard(page);
   await assertAlirezaHoverCard(page);
