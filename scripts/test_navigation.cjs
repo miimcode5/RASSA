@@ -114,6 +114,16 @@ async function sectionIsVisible(page, id, hash) {
   assert.equal(new URL(page.url()).pathname, prefix);
 }
 
+async function assertBrandCollaborationEmpty(page) {
+  await page.waitForFunction(() => {
+    const heading = [...document.querySelectorAll('h5')].find(element =>
+      element.textContent.trim() === 'همکاری با برند های نام آشنا');
+    const section = heading?.parentElement?.parentElement;
+    return section?.children.length === 3 &&
+      getComputedStyle(section.children[2]).visibility === 'hidden';
+  });
+}
+
 async function assertPortfolioComingSoon(page) {
   await page.waitForFunction(() => {
     const section = document.getElementById('portfolio');
@@ -329,6 +339,7 @@ async function testDesktop(browser, base) {
     return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.png');
   });
   await assertTeamRoster(page);
+  await assertBrandCollaborationEmpty(page);
   await assertNoOtherTeamCapsules(page);
   await assertMojtabaHoverCard(page);
   await assertSeyedHoverCard(page);
@@ -411,6 +422,7 @@ async function testMobile(browser, base) {
   const run = await setup(browser, base, { mobile: true });
   const { page } = run;
   await assertTeamRoster(page);
+  await assertBrandCollaborationEmpty(page);
   await assertSeyedHoverCard(page, true);
   const open = page.getByRole('button', { name: 'باز کردن منو' });
   const menu = page.locator('[data-rassa-menu]');
@@ -461,6 +473,7 @@ async function testDirectLinkAndMotion(browser, base) {
 async function testWithoutJavaScript(browser, base) {
   const run = await setup(browser, base, { noJavaScript: true });
   await assertTeamRoster(run.page, true);
+  await assertBrandCollaborationEmpty(run.page);
   await assertPortfolioComingSoon(run.page);
   await run.page.setViewportSize({ width: 390, height: 844 });
   await assertPortfolioComingSoon(run.page);
