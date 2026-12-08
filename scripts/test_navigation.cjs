@@ -143,9 +143,11 @@ async function assertTeamRoster(page, noJavaScript = false) {
     const mojtaba = images.find(image => image.dataset.rassaMemberId === 'mojtaba');
     const seyed = images.find(image => image.dataset.rassaMemberId === 'seyed');
     const alireza = images.find(image => image.dataset.rassaMemberId === 'alireza');
+    const mohammad = images.find(image => image.dataset.rassaMemberId === 'mohhammad');
     const expectedCount = innerWidth >= 1024 ? 13 : 9;
     const seyedIndex = innerWidth >= 1024 ? 9 : 7;
     const alirezaIndex = innerWidth >= 1024 ? 6 : 4;
+    const mohammadIndex = 13;
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
       placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
       images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&
@@ -155,6 +157,9 @@ async function assertTeamRoster(page, noJavaScript = false) {
       (noJavaScript || images.indexOf(alireza) === alirezaIndex) &&
       new URL(alireza.src).pathname.endsWith('/alireza-hajizade.webp') &&
       alireza.alt === 'علیرضا حاجی زاده' &&
+      (noJavaScript || images.indexOf(mohammad) === mohammadIndex) &&
+      new URL(mohammad.src).pathname.endsWith('/mohhammad-sahranavard.webp') &&
+      mohammad.alt === 'محمد صحرانورد' &&
       placeholderFiles.has('Unknow-Woman.06_hduzqupb8g.webp') &&
       placeholderFiles.has('Unknown-man2.1c2rc1bcu5v-j.webp');
   }, noJavaScript, { timeout: 10_000 });
@@ -202,6 +207,21 @@ async function assertAlirezaHoverCard(page) {
     const avatar = capsule?.querySelector('img');
     return capsule && Number(getComputedStyle(capsule).opacity) > 0.9 && avatar &&
       new URL(avatar.currentSrc).pathname.endsWith('/alireza-hajizade.webp');
+  });
+}
+
+async function assertMohammadHoverCard(page) {
+  const portrait = page.locator('#about img[data-rassa-member-id="mohhammad"]');
+  await portrait.evaluate(image => image.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(700);
+  await portrait.hover();
+  await page.waitForFunction(() => {
+    const portrait = document.querySelector('#about img[data-rassa-member-id="mohhammad"]');
+    const capsule = [...document.querySelectorAll('body div.fixed')].find(node =>
+      node.textContent.includes('محمد صحرانورد') && node.textContent.includes('ادیتور و طراح رابط کاربری'));
+    const avatar = capsule?.querySelector('img');
+    return capsule && Number(getComputedStyle(capsule).opacity) > 0.9 && avatar &&
+      new URL(avatar.currentSrc).pathname.endsWith('/mohhammad-sahranavard.webp');
   });
 }
 
@@ -274,6 +294,7 @@ async function testDesktop(browser, base) {
   await assertMojtabaHoverCard(page);
   await assertSeyedHoverCard(page);
   await assertAlirezaHoverCard(page);
+  await assertMohammadHoverCard(page);
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
   assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);

@@ -73,11 +73,11 @@
     alireza: { id: 'alireza', src: './assets/team/alireza-hajizade.webp', alt: 'علیرضا حاجی زاده' },
     mojtaba: { id: 'mojtaba', src: './assets/team/mojtaba-mydani.webp', alt: 'مجتبی میدانی' },
     seyed: { id: 'seyed', src: './assets/team/seyed-abolfazl-mirzazade.webp', alt: 'سید ابوالفضل میرزازاده' },
-    mohhammad: { id: 'mohhammad', src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
+    mohhammad: { id: 'mohhammad', src: './assets/team/mohhammad-sahranavard.webp', alt: 'محمد صحرانورد' },
   };
   const teamMemberSlots = {
-    desktop: [[6, teamMembers.alireza], [9, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
-    mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [14, teamMembers.mohhammad]],
+    desktop: [[6, teamMembers.alireza], [9, teamMembers.seyed], [11, teamMembers.mojtaba], [13, teamMembers.mohhammad]],
+    mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [13, teamMembers.mohhammad]],
   };
 
   function ensureSeyedBio(card, image) {
