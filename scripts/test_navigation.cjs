@@ -99,7 +99,7 @@ async function setup(browser, base, options = {}) {
     return route.abort();
   });
   await page.goto(base + (options.hash || ''), { waitUntil: 'load' });
-  if (!options.noJavaScript) await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
+  if (!options.noJavaScript && !options.noRobotWait) await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
   return { context, page, errors, remote, bad };
 }
 
@@ -124,14 +124,22 @@ async function assertBrandCollaborationEmpty(page) {
   });
 }
 
+async function assertPortfolioStandalone(page) {
+  await page.waitForFunction(() => document.body.classList.contains('rassa-coming-soon-page'));
+  assert.ok(await page.locator('.space-y-32:has(#portfolio) > :not(#portfolio):not(:has(#portfolio))').count() >= 4,
+    'other home sections should be hidden on the standalone coming-soon view');
+  await page.locator('.rassa-footer-logo').last().waitFor({ state: 'visible' });
+  await assertPortfolioComingSoon(page);
+}
+
 async function assertPortfolioComingSoon(page) {
   await page.waitForFunction(() => {
     const section = document.getElementById('portfolio');
     const robot = section?.querySelector('.rassa-coming-soon-robot');
     return section?.classList.contains('rassa-coming-soon') &&
-      section.querySelector('#rassa-portfolio-title')?.textContent.includes('نمونه‌کارهای استودیو') &&
-      section.querySelector('.rassa-coming-soon-description')?.textContent.includes('به اشتراک می‌گذاریم') &&
-      robot && new URL(robot.src).pathname.endsWith('/assets/Robot.webp') &&
+      section.querySelector('#rassa-portfolio-title')?.textContent.includes('صفحه مورد نظر در حال آپدیت') &&
+      section.querySelector('.rassa-coming-soon-description')?.textContent.includes('اولین کسی خواهید بود') &&
+      robot && new URL(robot.src).pathname.endsWith('/assets/Robot-with-shadow.webp') &&
       section.querySelector('button[disabled]')?.textContent.trim() === 'نمونه‌کارها' &&
       section.querySelector('a[href="./"]')?.textContent.trim() === 'صفحه اصلی';
   });
@@ -371,6 +379,7 @@ async function testDesktop(browser, base) {
     assert.equal(await link.getAttribute('href'), `${base}#${id}`);
     await link.click();
     await sectionIsVisible(page, id, `#${id}`);
+    if (id === 'portfolio') await assertPortfolioStandalone(page);
     await currentDesktopLink(page, label);
   }
   for (const [label, category] of categories) {
@@ -382,6 +391,7 @@ async function testDesktop(browser, base) {
     await link.click();
     await sectionIsVisible(page, 'portfolio', `#portfolio-${category}`);
     await assertPortfolioComingSoon(page);
+    await assertPortfolioStandalone(page);
     await currentDesktopLink(page, 'نمونه کارها');
   }
 
@@ -392,7 +402,10 @@ async function testDesktop(browser, base) {
   await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
   await assertPortfolioComingSoon(page);
   await page.reload({ waitUntil: 'load' });
-  await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
+  await page.waitForFunction(() => {
+    const robot = document.querySelector('.rassa-coming-soon-robot');
+    return robot?.complete && robot.naturalWidth > 0;
+  }, null, { timeout: 30_000 });
   await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
   await assertPortfolioComingSoon(page);
   await currentDesktopLink(page, 'نمونه کارها');
@@ -433,6 +446,7 @@ async function testMobile(browser, base) {
     assert.equal(await link.getAttribute('href'), `${base}#${id}`);
     await link.click();
     await sectionIsVisible(page, id, `#${id}`);
+    if (id === 'portfolio') await assertPortfolioStandalone(page);
     await page.waitForFunction(() => document.querySelector('.navbar button[aria-label]')?.getAttribute('aria-expanded') === 'false');
     await open.click();
     await menu.waitFor({ state: 'visible' });
@@ -455,11 +469,19 @@ async function testMobile(browser, base) {
 }
 
 async function testDirectLinkAndMotion(browser, base) {
-  const deep = await setup(browser, base, { hash: '#portfolio-video-edit' });
+  const deep = await setup(browser, base, { hash: '#portfolio-video-edit', noRobotWait: true });
   await sectionIsVisible(deep.page, 'portfolio', '#portfolio-video-edit');
   await assertPortfolioComingSoon(deep.page);
+  await assertPortfolioStandalone(deep.page);
   await currentDesktopLink(deep.page, 'نمونه کارها');
   await clean(deep);
+
+  const comingSoon = await setup(browser, base, { hash: '#portfolio', noRobotWait: true });
+  await sectionIsVisible(comingSoon.page, 'portfolio', '#portfolio');
+  await assertPortfolioStandalone(comingSoon.page);
+  await comingSoon.page.locator('.rassa-coming-soon-actions a').click();
+  await comingSoon.page.waitForFunction(() => !location.hash && !document.body.classList.contains('rassa-coming-soon-page'));
+  await clean(comingSoon);
 
   const animated = await setup(browser, base, { motion: 'no-preference' });
   const nav = animated.page.locator('.navbar');
