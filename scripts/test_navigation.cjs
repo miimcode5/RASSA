@@ -306,6 +306,12 @@ async function testDesktop(browser, base) {
   const heroCopy = await page.locator('h1').filter({ hasText: 'اما پر تجرب' }).evaluate(node => node.parentElement.innerText);
   assert.match(heroCopy, /استودیو خلاقیــــــــــت رَسا/);
   assert.doesNotMatch(heroCopy, /ما در استودیو رسا/);
+  const heroBrand = await page.evaluate(() => {
+    const title = [...document.querySelectorAll('p.flex.flex-wrap.justify-center')]
+      .find(node => node.textContent.includes('استودیو'));
+    return title?.innerText.replace(/\s+/g, ' ').trim();
+  });
+  assert.equal(heroBrand, 'استودیو خلاقیــــــــــت رَسا');
   assert.doesNotMatch(await page.locator('body').innerText(), /تیم\s*نرم‌افزاری|تیم نرم افزاری/);
   const navbar = page.locator('.navbar');
   const brandLogo = navbar.locator('img[alt="RASSA logo"]');
