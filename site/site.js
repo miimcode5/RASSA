@@ -68,6 +68,7 @@
   const teamPhotos = {
     woman: './assets/reference/media/Unknow-Woman.06_hduzqupb8g.webp',
     man: './assets/reference/media/Unknown-man2.1c2rc1bcu5v-j.webp',
+    center: './assets/reference/media/Unknown-question-card.png',
   };
   const teamMembers = {
     alireza: { id: 'alireza', src: './assets/team/alireza-hajizade.webp', alt: 'علیرضا حاجی زاده' },
@@ -161,7 +162,9 @@
 
     photos.forEach((image, index) => {
       const member = members.get(index);
-      const source = member?.src || (index % 2 === 0 ? teamPhotos.woman : teamPhotos.man);
+      const source = member?.src || (desktop && index === 10
+        ? teamPhotos.center
+        : index % 2 === 0 ? teamPhotos.woman : teamPhotos.man);
       const alt = member?.alt || 'Sample portrait; not a RASSA team member';
       const role = member ? 'member' : 'placeholder';
       const card = image.closest('.relative.p-1');

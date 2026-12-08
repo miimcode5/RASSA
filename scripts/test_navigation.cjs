@@ -148,8 +148,10 @@ async function assertTeamRoster(page, noJavaScript = false) {
     const seyedIndex = innerWidth >= 1024 ? 9 : 7;
     const alirezaIndex = innerWidth >= 1024 ? 6 : 4;
     const mohammadIndex = 13;
+    const expectedPlaceholderFiles = !noJavaScript && innerWidth >= 1024 ? 3 : 2;
+    const centerCard = images[10];
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
-      placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
+      placeholders.length === expectedCount - 4 && placeholderFiles.size === expectedPlaceholderFiles &&
       images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&
       (noJavaScript || images.indexOf(seyed) === seyedIndex) &&
       new URL(seyed.src).pathname.endsWith('/seyed-abolfazl-mirzazade.webp') &&
@@ -160,6 +162,8 @@ async function assertTeamRoster(page, noJavaScript = false) {
       (noJavaScript || images.indexOf(mohammad) === mohammadIndex) &&
       new URL(mohammad.src).pathname.endsWith('/mohhammad-sahranavard.webp') &&
       mohammad.alt === 'محمد صحرانورد' &&
+      (noJavaScript || innerWidth < 1024 || (centerCard.dataset.rassaTeamRole === 'placeholder' &&
+        new URL(centerCard.src).pathname.endsWith('/Unknown-question-card.png'))) &&
       placeholderFiles.has('Unknow-Woman.06_hduzqupb8g.webp') &&
       placeholderFiles.has('Unknown-man2.1c2rc1bcu5v-j.webp');
   }, noJavaScript, { timeout: 10_000 });
