@@ -315,6 +315,12 @@ async function testDesktop(browser, base) {
   await assertAlirezaHoverCard(page);
   await assertMohammadHoverCard(page);
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
+  const footerPortraits = await page.locator('.col-span-4.ms-10.space-y-5.pt-6 img').evaluateAll(images =>
+    images.map(image => ({ alt: image.alt, src: new URL(image.getAttribute('src'), document.baseURI).pathname })));
+  assert.deepEqual(footerPortraits.map(image => [image.alt, image.src.split('/').pop()]), [
+    ['مجتبی میدانی', 'mojtaba-mydani.webp'],
+    ['محمد صحرانورد', 'mohhammad-sahranavard.webp'],
+  ], 'footer contact avatars should show Mojtaba and Mohammad');
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
   assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);
 
