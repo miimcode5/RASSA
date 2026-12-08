@@ -70,13 +70,13 @@
     man: './assets/reference/media/Unknown-man2.1c2rc1bcu5v-j.webp',
   };
   const teamMembers = {
-    alireza: { id: 'alireza', src: './assets/team/alireza-hajizade.webp', alt: 'ALIREZA HAJIZADE' },
+    alireza: { id: 'alireza', src: './assets/team/alireza-hajizade.webp', alt: 'علیرضا حاجی زاده' },
     mojtaba: { id: 'mojtaba', src: './assets/team/mojtaba-mydani.webp', alt: 'مجتبی میدانی' },
     seyed: { id: 'seyed', src: './assets/team/seyed-abolfazl-mirzazade.webp', alt: 'سید ابوالفضل میرزازاده' },
     mohhammad: { id: 'mohhammad', src: './assets/team/mohhammad-sahranavard.webp', alt: 'MOHHAMMED SAHRANAVARD' },
   };
   const teamMemberSlots = {
-    desktop: [[0, teamMembers.alireza], [9, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
+    desktop: [[6, teamMembers.alireza], [9, teamMembers.seyed], [11, teamMembers.mojtaba], [17, teamMembers.mohhammad]],
     mobile: [[4, teamMembers.alireza], [7, teamMembers.seyed], [11, teamMembers.mojtaba], [14, teamMembers.mohhammad]],
   };
 

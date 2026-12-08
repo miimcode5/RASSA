@@ -142,14 +142,19 @@ async function assertTeamRoster(page, noJavaScript = false) {
     const images = [...document.querySelectorAll('#about img:not(.rassa-team-bio-avatar)')];
     const mojtaba = images.find(image => image.dataset.rassaMemberId === 'mojtaba');
     const seyed = images.find(image => image.dataset.rassaMemberId === 'seyed');
+    const alireza = images.find(image => image.dataset.rassaMemberId === 'alireza');
     const expectedCount = innerWidth >= 1024 ? 13 : 9;
     const seyedIndex = innerWidth >= 1024 ? 9 : 7;
+    const alirezaIndex = innerWidth >= 1024 ? 6 : 4;
     return photos.length === expectedCount && members.length === 4 && memberNames.size === 4 &&
       placeholders.length === expectedCount - 4 && placeholderFiles.size === 2 &&
       images.indexOf(mojtaba) === 11 && new URL(mojtaba.src).pathname.endsWith('/mojtaba-mydani.webp') &&
       (noJavaScript || images.indexOf(seyed) === seyedIndex) &&
       new URL(seyed.src).pathname.endsWith('/seyed-abolfazl-mirzazade.webp') &&
       seyed.alt === 'سید ابوالفضل میرزازاده' &&
+      (noJavaScript || images.indexOf(alireza) === alirezaIndex) &&
+      new URL(alireza.src).pathname.endsWith('/alireza-hajizade.webp') &&
+      alireza.alt === 'علیرضا حاجی زاده' &&
       placeholderFiles.has('Unknow-Woman.06_hduzqupb8g.webp') &&
       placeholderFiles.has('Unknown-man2.1c2rc1bcu5v-j.webp');
   }, noJavaScript, { timeout: 10_000 });
@@ -183,6 +188,21 @@ async function assertMojtabaHoverCard(page) {
   });
   await page.keyboard.press('Tab');
   await page.waitForFunction(() => !document.querySelector('#rassa-mojtaba-hover-tooltip'));
+}
+
+async function assertAlirezaHoverCard(page) {
+  const portrait = page.locator('#about img[data-rassa-member-id="alireza"]');
+  await portrait.evaluate(image => image.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(700);
+  await portrait.hover();
+  await page.waitForFunction(() => {
+    const portrait = document.querySelector('#about img[data-rassa-member-id="alireza"]');
+    const capsule = [...document.querySelectorAll('body div.fixed')].find(node =>
+      node.textContent.includes('علیرضا حاجی زاده') && node.textContent.includes('طراح محصول'));
+    const avatar = capsule?.querySelector('img');
+    return capsule && Number(getComputedStyle(capsule).opacity) > 0.9 && avatar &&
+      new URL(avatar.currentSrc).pathname.endsWith('/alireza-hajizade.webp');
+  });
 }
 
 async function assertSeyedHoverCard(page, keyboardOnly = false) {
@@ -253,6 +273,7 @@ async function testDesktop(browser, base) {
   await assertTeamRoster(page);
   await assertMojtabaHoverCard(page);
   await assertSeyedHoverCard(page);
+  await assertAlirezaHoverCard(page);
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
   assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);
