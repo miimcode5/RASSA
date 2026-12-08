@@ -77,3 +77,18 @@ a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none 
 @media (prefers-reduced-motion: reduce) {
   #rassa-seyed-bio { transition: none; }
 }
+
+/* Match the source footer's overlapping, circular contact portraits. */
+.cardStyles .flex.items-center.relative > div.size-12.p-1 {
+  overflow: hidden;
+  border-radius: 50%;
+}
+.cardStyles .flex.items-center.relative > div.size-12.p-1 > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 24%;
+}

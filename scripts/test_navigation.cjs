@@ -316,11 +316,22 @@ async function testDesktop(browser, base) {
   await assertMohammadHoverCard(page);
   assert.doesNotMatch(await page.locator('body').innerText(), /Rabeck|ربک/);
   const footerPortraits = await page.locator('.col-span-4.ms-10.space-y-5.pt-6 img').evaluateAll(images =>
-    images.map(image => ({ alt: image.alt, src: new URL(image.getAttribute('src'), document.baseURI).pathname })));
+    images.map(image => ({
+      alt: image.alt,
+      src: new URL(image.getAttribute('src'), document.baseURI).pathname,
+      radius: getComputedStyle(image).borderRadius,
+      parentRadius: getComputedStyle(image.parentElement).borderRadius,
+      overflow: getComputedStyle(image.parentElement).overflow,
+      width: Math.round(image.getBoundingClientRect().width),
+      height: Math.round(image.getBoundingClientRect().height),
+    })));
   assert.deepEqual(footerPortraits.map(image => [image.alt, image.src.split('/').pop()]), [
     ['مجتبی میدانی', 'mojtaba-mydani.webp'],
     ['محمد صحرانورد', 'mohhammad-sahranavard.webp'],
   ], 'footer contact avatars should show Mojtaba and Mohammad');
+  assert.ok(footerPortraits.every(image => image.radius === '50%' && image.parentRadius === '50%' &&
+    image.overflow === 'hidden' && image.width === image.height),
+  'footer contact avatars should be circular crops');
   const hiddenLegacyContacts = page.locator('a[href^="#contact-pending"], a[href="mailto:"], a[href^="tel:"]');
   assert.equal(await hiddenLegacyContacts.evaluateAll(links => links.filter(link => getComputedStyle(link).display !== 'none').length), 0);
 
