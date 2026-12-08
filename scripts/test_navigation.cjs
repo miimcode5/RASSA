@@ -301,6 +301,9 @@ async function clean(run) {
 async function testDesktop(browser, base) {
   const run = await setup(browser, base);
   const { page } = run;
+  assert.match(await page.title(), /استودیو رسا/);
+  assert.match(await page.locator('meta[name="description"]').getAttribute('content'), /^استودیو رسا/);
+  assert.doesNotMatch(await page.locator('body').innerText(), /تیم\s*نرم‌افزاری|تیم نرم افزاری/);
   const navbar = page.locator('.navbar');
   const brandLogo = navbar.locator('img[alt="RASSA logo"]');
   await brandLogo.waitFor({ state: 'visible' });

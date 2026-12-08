@@ -108,7 +108,7 @@ def main():
     errors = []
     if ROOT_CHUNK_RE.search(html):
         errors.append("root-relative Next.js chunk URLs must be project-relative")
-    if "RASSA | تیم نرم‌افزاری رسا" not in html or 'name="description" content="تیم نرم‌افزاری رسا' not in html:
+    if "RASSA | استودیو رسا" not in html or 'name="description" content="استودیو رسا' not in html:
         errors.append("RASSA page title or description is missing")
     logo = SITE / "assets/rassa-logo.png"
     if not logo.is_file() or not any(alt == "RASSA logo" and src == "./assets/rassa-logo.png" for alt, src in parser.images):
