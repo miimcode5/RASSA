@@ -306,26 +306,6 @@
     if (pendingHash) restoreHash();
     else if (!location.hash) scrollToSection('', false);
   }
-  function updateComingSoonPage() {
-    const active = location.hash === '#portfolio' || location.hash.startsWith('#portfolio-');
-    document.body.classList.toggle('rassa-coming-soon-page', active);
-    if (active) requestAnimationFrame(() => scrollToSection('#portfolio', false));
-  }
-  updateComingSoonPage();
-  window.addEventListener('rassa:navigate', updateComingSoonPage);
-  for (const method of ['pushState', 'replaceState']) {
-    const original = history[method];
-    history[method] = function (...args) {
-      const result = original.apply(this, args);
-      updateComingSoonPage();
-      return result;
-    };
-  }
-  window.addEventListener('popstate', updateComingSoonPage);
-  window.addEventListener('hashchange', updateComingSoonPage);
-  document.addEventListener('DOMContentLoaded', updateComingSoonPage);
-  window.addEventListener('load', updateComingSoonPage);
-  window.setTimeout(updateComingSoonPage, 0);
   window.addEventListener('popstate', locationChanged);
   window.addEventListener('hashchange', locationChanged);
 })();

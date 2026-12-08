@@ -99,7 +99,7 @@ async function setup(browser, base, options = {}) {
     return route.abort();
   });
   await page.goto(base + (options.hash || ''), { waitUntil: 'load' });
-  if (!options.noJavaScript && !options.noRobotWait) await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
+  if (!options.noJavaScript) await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
   return { context, page, errors, remote, bad };
 }
 
@@ -114,37 +114,11 @@ async function sectionIsVisible(page, id, hash) {
   assert.equal(new URL(page.url()).pathname, prefix);
 }
 
-async function assertBrandCollaborationEmpty(page) {
-  await page.waitForFunction(() => {
-    const heading = [...document.querySelectorAll('h5')].find(element =>
-      element.textContent.trim() === 'همکاری با برند های نام آشنا');
-    const section = heading?.parentElement?.parentElement;
-    return section?.children.length === 3 &&
-      getComputedStyle(section.children[2]).visibility === 'hidden';
-  });
-}
-
-async function assertPortfolioStandalone(page) {
-  await page.waitForFunction(() => document.body.classList.contains('rassa-coming-soon-page'));
-  assert.ok(await page.locator('.space-y-32:has(#portfolio) > :not(#portfolio):not(:has(#portfolio))').count() >= 4,
-    'other home sections should be hidden on the standalone coming-soon view');
-  await page.locator('.rassa-footer-logo').last().waitFor({ state: 'visible' });
-  await assertPortfolioComingSoon(page);
-}
-
-async function assertPortfolioComingSoon(page) {
-  await page.waitForFunction(() => {
-    const section = document.getElementById('portfolio');
-    const robot = section?.querySelector('.rassa-coming-soon-robot');
-    return section?.classList.contains('rassa-coming-soon') &&
-      section.querySelector('#rassa-portfolio-title')?.textContent.includes('صفحه مورد نظر در حال آپدیت') &&
-      section.querySelector('.rassa-coming-soon-description')?.textContent.includes('اولین کسی خواهید بود') &&
-      robot && new URL(robot.src).pathname.endsWith('/assets/Robot-with-shadow.webp') &&
-      section.querySelector('button[disabled]')?.textContent.trim() === 'نمونه‌کارها' &&
-      section.querySelector('a[href="./"]')?.textContent.trim() === 'صفحه اصلی';
-  });
-  assert.equal(await page.locator('#portfolio [role="tab"]').count(), 0, 'portfolio filters should be removed');
-  assert.equal(await page.locator('#portfolio img').count(), 1, 'portfolio examples should be removed');
+async function categoryIsSelected(page, category) {
+  await page.waitForFunction(value => {
+    const tab = document.querySelector(`#portfolio [role="tab"][id$="-trigger-${value}"]`);
+    return tab && tab.getAttribute('data-state') === 'active';
+  }, category, { timeout: 15_000 });
 }
 
 async function currentDesktopLink(page, label) {
@@ -347,7 +321,6 @@ async function testDesktop(browser, base) {
     return logo?.complete && logo.naturalWidth > 0 && logo.currentSrc.endsWith('/assets/rassa-logo.png');
   });
   await assertTeamRoster(page);
-  await assertBrandCollaborationEmpty(page);
   await assertNoOtherTeamCapsules(page);
   await assertMojtabaHoverCard(page);
   await assertSeyedHoverCard(page);
@@ -379,7 +352,6 @@ async function testDesktop(browser, base) {
     assert.equal(await link.getAttribute('href'), `${base}#${id}`);
     await link.click();
     await sectionIsVisible(page, id, `#${id}`);
-    if (id === 'portfolio') await assertPortfolioStandalone(page);
     await currentDesktopLink(page, label);
   }
   for (const [label, category] of categories) {
@@ -390,24 +362,20 @@ async function testDesktop(browser, base) {
     assert.equal(await link.getAttribute('href'), `${base}#portfolio-${category}`);
     await link.click();
     await sectionIsVisible(page, 'portfolio', `#portfolio-${category}`);
-    await assertPortfolioComingSoon(page);
-    await assertPortfolioStandalone(page);
+    await categoryIsSelected(page, category);
     await currentDesktopLink(page, 'نمونه کارها');
   }
 
   await page.goBack();
   await sectionIsVisible(page, 'portfolio', '#portfolio-developing');
-  await assertPortfolioComingSoon(page);
+  await categoryIsSelected(page, 'developing');
   await page.goForward();
   await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
-  await assertPortfolioComingSoon(page);
+  await categoryIsSelected(page, '3d-design');
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => {
-    const robot = document.querySelector('.rassa-coming-soon-robot');
-    return robot?.complete && robot.naturalWidth > 0;
-  }, null, { timeout: 30_000 });
+  await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
   await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
-  await assertPortfolioComingSoon(page);
+  await categoryIsSelected(page, '3d-design');
   await currentDesktopLink(page, 'نمونه کارها');
 
   const logo = navbar.getByRole('link', { name: 'RASSA logo', exact: true });
@@ -435,7 +403,6 @@ async function testMobile(browser, base) {
   const run = await setup(browser, base, { mobile: true });
   const { page } = run;
   await assertTeamRoster(page);
-  await assertBrandCollaborationEmpty(page);
   await assertSeyedHoverCard(page, true);
   const open = page.getByRole('button', { name: 'باز کردن منو' });
   const menu = page.locator('[data-rassa-menu]');
@@ -446,7 +413,6 @@ async function testMobile(browser, base) {
     assert.equal(await link.getAttribute('href'), `${base}#${id}`);
     await link.click();
     await sectionIsVisible(page, id, `#${id}`);
-    if (id === 'portfolio') await assertPortfolioStandalone(page);
     await page.waitForFunction(() => document.querySelector('.navbar button[aria-label]')?.getAttribute('aria-expanded') === 'false');
     await open.click();
     await menu.waitFor({ state: 'visible' });
@@ -469,19 +435,11 @@ async function testMobile(browser, base) {
 }
 
 async function testDirectLinkAndMotion(browser, base) {
-  const deep = await setup(browser, base, { hash: '#portfolio-video-edit', noRobotWait: true });
+  const deep = await setup(browser, base, { hash: '#portfolio-video-edit' });
   await sectionIsVisible(deep.page, 'portfolio', '#portfolio-video-edit');
-  await assertPortfolioComingSoon(deep.page);
-  await assertPortfolioStandalone(deep.page);
+  await categoryIsSelected(deep.page, 'video-edit');
   await currentDesktopLink(deep.page, 'نمونه کارها');
   await clean(deep);
-
-  const comingSoon = await setup(browser, base, { hash: '#portfolio', noRobotWait: true });
-  await sectionIsVisible(comingSoon.page, 'portfolio', '#portfolio');
-  await assertPortfolioStandalone(comingSoon.page);
-  await comingSoon.page.locator('.rassa-coming-soon-actions a').click();
-  await comingSoon.page.waitForFunction(() => !location.hash && !document.body.classList.contains('rassa-coming-soon-page'));
-  await clean(comingSoon);
 
   const animated = await setup(browser, base, { motion: 'no-preference' });
   const nav = animated.page.locator('.navbar');
@@ -495,10 +453,7 @@ async function testDirectLinkAndMotion(browser, base) {
 async function testWithoutJavaScript(browser, base) {
   const run = await setup(browser, base, { noJavaScript: true });
   await assertTeamRoster(run.page, true);
-  await assertBrandCollaborationEmpty(run.page);
-  await assertPortfolioComingSoon(run.page);
   await run.page.setViewportSize({ width: 390, height: 844 });
-  await assertPortfolioComingSoon(run.page);
   await assertTeamRoster(run.page, true);
   await run.page.setViewportSize({ width: 1265, height: 635 });
   for (const [label, id] of sections) {
