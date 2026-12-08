@@ -114,11 +114,19 @@ async function sectionIsVisible(page, id, hash) {
   assert.equal(new URL(page.url()).pathname, prefix);
 }
 
-async function categoryIsSelected(page, category) {
-  await page.waitForFunction(value => {
-    const tab = document.querySelector(`#portfolio [role="tab"][id$="-trigger-${value}"]`);
-    return tab && tab.getAttribute('data-state') === 'active';
-  }, category, { timeout: 15_000 });
+async function assertPortfolioComingSoon(page) {
+  await page.waitForFunction(() => {
+    const section = document.getElementById('portfolio');
+    const robot = section?.querySelector('.rassa-coming-soon-robot');
+    return section?.classList.contains('rassa-coming-soon') &&
+      section.querySelector('#rassa-portfolio-title')?.textContent.includes('نمونه‌کارهای استودیو') &&
+      section.querySelector('.rassa-coming-soon-description')?.textContent.includes('به اشتراک می‌گذاریم') &&
+      robot && new URL(robot.src).pathname.endsWith('/assets/Robot.webp') &&
+      section.querySelector('button[disabled]')?.textContent.trim() === 'نمونه‌کارها' &&
+      section.querySelector('a[href="./"]')?.textContent.trim() === 'صفحه اصلی';
+  });
+  assert.equal(await page.locator('#portfolio [role="tab"]').count(), 0, 'portfolio filters should be removed');
+  assert.equal(await page.locator('#portfolio img').count(), 1, 'portfolio examples should be removed');
 }
 
 async function currentDesktopLink(page, label) {
@@ -362,20 +370,20 @@ async function testDesktop(browser, base) {
     assert.equal(await link.getAttribute('href'), `${base}#portfolio-${category}`);
     await link.click();
     await sectionIsVisible(page, 'portfolio', `#portfolio-${category}`);
-    await categoryIsSelected(page, category);
+    await assertPortfolioComingSoon(page);
     await currentDesktopLink(page, 'نمونه کارها');
   }
 
   await page.goBack();
   await sectionIsVisible(page, 'portfolio', '#portfolio-developing');
-  await categoryIsSelected(page, 'developing');
+  await assertPortfolioComingSoon(page);
   await page.goForward();
   await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
-  await categoryIsSelected(page, '3d-design');
+  await assertPortfolioComingSoon(page);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('[data-robot-fallback]', { timeout: 30_000 });
   await sectionIsVisible(page, 'portfolio', '#portfolio-3d-design');
-  await categoryIsSelected(page, '3d-design');
+  await assertPortfolioComingSoon(page);
   await currentDesktopLink(page, 'نمونه کارها');
 
   const logo = navbar.getByRole('link', { name: 'RASSA logo', exact: true });
@@ -437,7 +445,7 @@ async function testMobile(browser, base) {
 async function testDirectLinkAndMotion(browser, base) {
   const deep = await setup(browser, base, { hash: '#portfolio-video-edit' });
   await sectionIsVisible(deep.page, 'portfolio', '#portfolio-video-edit');
-  await categoryIsSelected(deep.page, 'video-edit');
+  await assertPortfolioComingSoon(deep.page);
   await currentDesktopLink(deep.page, 'نمونه کارها');
   await clean(deep);
 
@@ -453,7 +461,9 @@ async function testDirectLinkAndMotion(browser, base) {
 async function testWithoutJavaScript(browser, base) {
   const run = await setup(browser, base, { noJavaScript: true });
   await assertTeamRoster(run.page, true);
+  await assertPortfolioComingSoon(run.page);
   await run.page.setViewportSize({ width: 390, height: 844 });
+  await assertPortfolioComingSoon(run.page);
   await assertTeamRoster(run.page, true);
   await run.page.setViewportSize({ width: 1265, height: 635 });
   for (const [label, id] of sections) {
