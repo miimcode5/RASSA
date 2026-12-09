@@ -92,3 +92,38 @@ a[href="mailto:"], a[href^="tel:"], a[href^="#contact-pending"] { display: none 
   object-fit: cover;
   object-position: center 24%;
 }
+
+.rassa-submit-status {
+  margin: 0;
+  border: 1px solid rgb(239 242 248 / 12%);
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: rgb(239 242 248 / 80%);
+  font-family: Peyda, sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
+  text-align: center;
+}
+.rassa-submit-status[data-state="success"] { border-color: rgb(49 194 165 / 35%); color: #8fe2c3; }
+.rassa-submit-status[data-state="warning"] { border-color: rgb(244 190 100 / 40%); color: #f0d095; }
+.rassa-submit-status[data-state="error"] { border-color: rgb(255 108 108 / 35%); color: #ffb0b0; }
+.rassa-submit-status[data-state="loading"] { color: rgb(239 242 248 / 65%); }
+.rassa-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 720px;
+  margin: 0 auto;
+  color: rgb(239 242 248 / 65%);
+  font-family: Peyda, sans-serif;
+  font-size: 13px;
+  line-height: 1.8;
+  cursor: pointer;
+}
+.rassa-consent input {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin-top: 3px;
+  accent-color: #31C2A5;
+}

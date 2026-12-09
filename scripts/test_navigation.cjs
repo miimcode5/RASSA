@@ -38,9 +38,26 @@ const categories = [
   ['طراحی سه بعدی', '3d-design'],
 ];
 
+const mockCooperationSubmissions = [];
+
 function createServer() {
   return http.createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (pathname === `${prefix}__test/cooperation` && req.method === 'POST') {
+      let body = '';
+      req.setEncoding('utf8');
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        try {
+          mockCooperationSubmissions.push(JSON.parse(body));
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, requestId: 'test-request', notificationSent: true }));
+        } catch {
+          res.writeHead(400).end();
+        }
+      });
+      return;
+    }
     if (!pathname.startsWith(prefix)) {
       res.writeHead(404).end();
       return;
@@ -450,6 +467,41 @@ async function testDirectLinkAndMotion(browser, base) {
   console.log('Direct category links and normal-motion navigation passed.');
 }
 
+async function testCooperationSubmission(browser, base) {
+  mockCooperationSubmissions.length = 0;
+  const run = await setup(browser, base, { hash: '#register-form' });
+  const { page } = run;
+  await page.evaluate(endpoint => { window.RASSA_COOPERATION_ENDPOINT = endpoint; }, `${base}__test/cooperation`);
+  const form = page.locator('#register-form form');
+  await form.getByText('طراحی رابط کاربری (UI)', { exact: true }).click();
+  await form.getByRole('button', { name: 'مرحله بعد' }).click();
+  await form.locator('textarea[placeholder="جزئیات پروژه"]').fill('طراحی سایت فروشگاهی');
+  await form.getByRole('button', { name: 'مرحله بعد' }).click();
+  await form.locator('input[name="firstName"]').fill('نام آزمایشی');
+  await form.locator('input[name="lastName"]').fill('رسا');
+  await form.locator('input[name="phoneNumber"]').fill('09123456789');
+  await form.locator('input[name="email"]').fill('test@example.com');
+  await form.locator('[data-rassa-privacy-consent] input').check({ force: true });
+  await form.getByRole('button', { name: 'ثبت درخواست' }).click();
+  await form.locator('[data-rassa-submit-status][data-state="success"]').waitFor({ state: 'visible' });
+  assert.equal(mockCooperationSubmissions.length, 1);
+  assert.deepEqual(mockCooperationSubmissions[0], {
+    firstName: 'نام آزمایشی',
+    lastName: 'رسا',
+    phoneNumber: '09123456789',
+    email: 'test@example.com',
+    features: ['طراحی رابط کاربری (UI)'],
+    budget: '',
+    hasBudget: false,
+    projectDetail: 'طراحی سایت فروشگاهی',
+    company_website: '',
+    privacyConsent: true,
+  });
+  assert.match(await form.locator('[data-rassa-submit-status]').innerText(), /پیام آن از طریق ربات روبیکا/);
+  await clean(run);
+  console.log('Cooperation form submits validated data to the configured endpoint.');
+}
+
 async function testWithoutJavaScript(browser, base) {
   const run = await setup(browser, base, { noJavaScript: true });
   await assertTeamRoster(run.page, true);
@@ -480,6 +532,7 @@ async function testWithoutJavaScript(browser, base) {
     await testDesktop(browser, base);
     await testMobile(browser, base);
     await testDirectLinkAndMotion(browser, base);
+    await testCooperationSubmission(browser, base);
     await testWithoutJavaScript(browser, base);
     console.log('Navigation browser tests passed.');
   } finally {
