@@ -2,3 +2,6 @@ project_id = "rassa"
 
 [functions.submit-cooperation]
 verify_jwt = false
+
+[functions.rubika-chat-id]
+verify_jwt = false

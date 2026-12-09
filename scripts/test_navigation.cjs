@@ -502,6 +502,40 @@ async function testCooperationSubmission(browser, base) {
   console.log('Cooperation form submits validated data to the configured endpoint.');
 }
 
+async function testRubikaChatIdPanel(browser, base) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  let receivedToken = '';
+  await page.route('https://ibsesesafyqlebkdxajg.supabase.co/functions/v1/rubika-chat-id', async route => {
+    const allowOrigin = new URL(base).origin;
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': allowOrigin,
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'content-type',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    receivedToken = route.request().postDataJSON().token;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json; charset=utf-8',
+      headers: corsHeaders,
+      body: JSON.stringify({ ok: true, chatIds: ['test-private-chat-id'] }),
+    });
+  });
+  await page.goto(`${base}rubika-setup.html`, { waitUntil: 'load' });
+  await page.locator('#bot-token').fill('test-bot-token');
+  await page.getByRole('button', { name: 'پیدا کردن Chat ID' }).click();
+  await page.getByText('test-private-chat-id').waitFor({ state: 'visible' });
+  assert.equal(receivedToken, 'test-bot-token');
+  assert.equal(await page.locator('#bot-token').inputValue(), '');
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0);
+  await context.close();
+  console.log('Rubika chat ID panel retrieves and displays IDs without persisting the bot token.');
+}
+
 async function testWithoutJavaScript(browser, base) {
   const run = await setup(browser, base, { noJavaScript: true });
   await assertTeamRoster(run.page, true);
@@ -533,6 +567,7 @@ async function testWithoutJavaScript(browser, base) {
     await testMobile(browser, base);
     await testDirectLinkAndMotion(browser, base);
     await testCooperationSubmission(browser, base);
+    await testRubikaChatIdPanel(browser, base);
     await testWithoutJavaScript(browser, base);
     console.log('Navigation browser tests passed.');
   } finally {
