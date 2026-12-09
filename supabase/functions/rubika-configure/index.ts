@@ -71,32 +71,45 @@ async function supabaseRequest(
 }
 
 async function readChatIds(token: string): Promise<string[] | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
-  try {
-    const response = await fetch(`https://botapi.rubika.ir/v3/${encodeURIComponent(token)}/getUpdates`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ limit: 10 }),
-      signal: controller.signal,
-    });
-    if (!response.ok) return null;
-    const result = await response.json().catch(() => null);
-    if (!result || typeof result !== "object" || Array.isArray(result)) return null;
-    if (result.status && String(result.status).toUpperCase() !== "OK") return null;
-    if (!Array.isArray(result.updates)) return [];
-    const ids = new Set<string>();
-    for (const update of result.updates) {
-      if (!update || typeof update !== "object" || Array.isArray(update)) continue;
-      const chatId = update.chat_id;
-      if (typeof chatId === "string" && chatId.length > 0 && chatId.length <= 200) ids.add(chatId);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5_000);
+    try {
+      const response = await fetch(`https://botapi.rubika.ir/v3/${encodeURIComponent(token)}/getUpdates`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(attempt === 0 ? { limit: 10 } : attempt === 1 ? { limit: "10" } : {}),
+        signal: controller.signal,
+      });
+      if (!response.ok) return null;
+      const result = await response.json().catch(() => null);
+      if (!result || typeof result !== "object" || Array.isArray(result)) return null;
+      if (result.status && String(result.status).toUpperCase() !== "OK") return null;
+      const nested = result.data && typeof result.data === "object" && !Array.isArray(result.data)
+        ? result.data
+        : result.result && typeof result.result === "object" && !Array.isArray(result.result)
+          ? result.result
+          : result;
+      const updates = Array.isArray(result.updates) ? result.updates : nested.updates;
+      if (!Array.isArray(updates)) return null;
+      const ids = new Set<string>();
+      for (const update of updates) {
+        if (!update || typeof update !== "object" || Array.isArray(update)) continue;
+        const message = update.new_message && typeof update.new_message === "object" ? update.new_message : {};
+        const chatId = update.chat_id ?? message.chat_id;
+        if ((typeof chatId === "string" || typeof chatId === "number") && String(chatId).length > 0 && String(chatId).length <= 200) {
+          ids.add(String(chatId));
+        }
+      }
+      if (ids.size > 0) return [...ids];
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
     }
-    return [...ids];
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
+  return [];
 }
 
 Deno.serve(async (req: Request) => {

@@ -111,7 +111,7 @@
         try {
           const data = await send({ action: 'lookup', botToken: token, panelKey });
           if (!Array.isArray(data.chatIds) || data.chatIds.length === 0) {
-            showStatus('پیامی پیدا نشد. از پیوی ربات /start بفرست و دوباره تلاش کن.', 'error');
+            showStatus('روبیکا بعد از سه بررسی updateای نداد. از پیوی همان ربات یک پیام دیگر مثل «سلام» بفرست و مطمئن شو توکن مربوط به همان ربات است، نه BotFather؛ سپس دوباره تلاش کن.', 'error');
             return;
           }
           pendingToken = token;
