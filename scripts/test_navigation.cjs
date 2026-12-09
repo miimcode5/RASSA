@@ -505,8 +505,8 @@ async function testCooperationSubmission(browser, base) {
 async function testRubikaChatIdPanel(browser, base) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  let receivedToken = '';
-  await page.route('https://ibsesesafyqlebkdxajg.supabase.co/functions/v1/rubika-chat-id', async route => {
+  const receivedRequests = [];
+  await page.route('https://ibsesesafyqlebkdxajg.supabase.co/functions/v1/rubika-configure', async route => {
     const allowOrigin = new URL(base).origin;
     const corsHeaders = {
       'Access-Control-Allow-Origin': allowOrigin,
@@ -517,23 +517,35 @@ async function testRubikaChatIdPanel(browser, base) {
       await route.fulfill({ status: 204, headers: corsHeaders });
       return;
     }
-    receivedToken = route.request().postDataJSON().token;
+    const payload = route.request().postDataJSON();
+    receivedRequests.push(payload);
     await route.fulfill({
       status: 200,
       contentType: 'application/json; charset=utf-8',
       headers: corsHeaders,
-      body: JSON.stringify({ ok: true, chatIds: ['test-private-chat-id'] }),
+      body: JSON.stringify(payload.action === 'lookup'
+        ? { ok: true, chatIds: ['test-private-chat-id'] }
+        : { ok: true, saved: true, chatId: payload.chatId }),
     });
   });
   await page.goto(`${base}rubika-setup.html`, { waitUntil: 'load' });
   await page.locator('#bot-token').fill('test-bot-token');
+  await page.locator('#panel-key').fill('test-one-time-panel-key');
   await page.getByRole('button', { name: 'پیدا کردن Chat ID' }).click();
   await page.getByText('test-private-chat-id').waitFor({ state: 'visible' });
-  assert.equal(receivedToken, 'test-bot-token');
+  await page.getByRole('button', { name: 'رمزگذاری و ذخیرهٔ توکن و Chat ID' }).click();
+  await page.getByText('انجام شد؛ توکن و Chat ID به‌صورت رمزگذاری‌شده در دیتابیس ذخیره شدند.').waitFor({ state: 'visible' });
+  assert.deepEqual(receivedRequests.map(request => request.action), ['lookup', 'save']);
+  assert.equal(receivedRequests[0].botToken, 'test-bot-token');
+  assert.equal(receivedRequests[0].panelKey, 'test-one-time-panel-key');
+  assert.equal(receivedRequests[1].chatId, 'test-private-chat-id');
+  assert.equal(receivedRequests[1].botToken, 'test-bot-token');
+  assert.equal(receivedRequests[1].panelKey, 'test-one-time-panel-key');
   assert.equal(await page.locator('#bot-token').inputValue(), '');
+  assert.equal(await page.locator('#panel-key').inputValue(), '');
   assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0);
   await context.close();
-  console.log('Rubika chat ID panel retrieves and displays IDs without persisting the bot token.');
+  console.log('Rubika setup panel looks up and saves credentials via its protected backend flow.');
 }
 
 async function testWithoutJavaScript(browser, base) {

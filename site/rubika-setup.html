@@ -17,6 +17,7 @@
     .notice { margin: 22px 0; padding: 14px 16px; border-right: 3px solid #42c8a6; border-radius: 10px; background: #162b2b; font-size: 14px; line-height: 1.85; }
     label { display: block; margin: 20px 0 8px; font-weight: 600; }
     input { width: 100%; padding: 14px 15px; border: 1px solid #34414d; border-radius: 11px; background: #0c1218; color: white; font: inherit; direction: ltr; text-align: left; }
+    input[type="radio"] { flex: 0 0 18px; width: 18px; height: 18px; padding: 0; accent-color: #51d5b3; }
     input:focus-visible, button:focus-visible { outline: 2px solid #51d5b3; outline-offset: 2px; }
     button { border: 0; border-radius: 11px; padding: 12px 18px; color: #071411; background: #51d5b3; font: inherit; font-weight: 700; cursor: pointer; }
     button:disabled { opacity: .55; cursor: wait; }
@@ -39,12 +40,14 @@
     <p>بعد از ساخت ربات، گفت‌وگوی خصوصی آن را باز کن و یک بار <bdi dir="ltr">/start</bdi> بفرست. سپس توکن ربات را اینجا وارد کن تا شناسهٔ گفت‌وگوهای دریافتی پیدا شود.</p>
 
     <div class="notice">
-      توکن فقط برای درخواست <bdi dir="ltr">getUpdates</bdi> به روبیکا استفاده می‌شود. از این صفحه با HTTPS به تابع Supabase رسا فرستاده می‌شود؛ برنامه آن را ذخیره یا ثبت در گزارش نمی‌کند. اگر ترجیح می‌دهی توکن اصلاً به سرور رسا ارسال نشود، از اسکریپت محلی <code>scripts/get_rubika_chat_id.py</code> استفاده کن.
+      توکن و کد راه‌اندازی از HTTPS به تابع Supabase رسا فرستاده می‌شوند. تابع با توکن <bdi dir="ltr">getUpdates</bdi> را می‌خواند و پس از انتخاب چت، توکن و Chat ID را با AES-GCM رمز می‌کند و در جدول خصوصی Supabase ذخیره می‌کند؛ متن خام توکن در جدول یا گزارش قرار نمی‌گیرد. کلید رمزنگاری فقط در Secrets سمت سرور است. اگر نمی‌خواهی توکن به سرور رسا فرستاده شود، اسکریپت محلی <code>scripts/get_rubika_chat_id.py</code> فقط شناسه را پیدا می‌کند و ذخیره انجام نمی‌دهد.
     </div>
 
     <form id="lookup-form">
-      <label for="bot-token">توکن ربات</label>
-      <input id="bot-token" name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="500" placeholder="توکن BotFather را وارد کن">
+      <label for="bot-token">توکن ربات (BotFather)</label>
+      <input id="bot-token" name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="500" placeholder="توکن ربات را وارد کن">
+      <label for="panel-key">کد راه‌اندازی یک‌بارمصرف</label>
+      <input id="panel-key" name="panelKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="200" placeholder="کد راه‌اندازی را وارد کن">
       <button class="submit" id="lookup-button" type="submit">پیدا کردن Chat ID</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
@@ -54,73 +57,111 @@
 
   <script>
     (() => {
-      const endpoint = 'https://ibsesesafyqlebkdxajg.supabase.co/functions/v1/rubika-chat-id';
+      const endpoint = 'https://ibsesesafyqlebkdxajg.supabase.co/functions/v1/rubika-configure';
       const form = document.getElementById('lookup-form');
-      const input = document.getElementById('bot-token');
+      const tokenInput = document.getElementById('bot-token');
+      const keyInput = document.getElementById('panel-key');
       const button = document.getElementById('lookup-button');
       const status = document.getElementById('status');
       const results = document.getElementById('results');
+      let pendingToken = '';
+      let pendingPanelKey = '';
 
       function showStatus(text, state) {
         status.textContent = text;
         status.dataset.state = state;
       }
 
+      async function send(payload) {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          mode: 'cors',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok !== true) {
+          const messages = {
+            invalid_panel_key: 'کد راه‌اندازی درست نیست.',
+            rubika_rejected_or_unavailable: 'روبیکا توکن را نپذیرفت یا پاسخ نداد؛ توکن را بررسی کن.',
+            chat_id_not_found: 'این شناسه در پیام‌های اخیر ربات پیدا نشد؛ دوباره /start بفرست.',
+            already_configured: 'تنظیمات قبلاً ذخیره شده است. برای تغییر، از مدیر پروژه بخواه تنظیمات را بازنشانی کند.',
+            config_save_failed: 'ذخیره انجام نشد؛ کمی بعد دوباره تلاش کن.',
+            setup_not_configured: 'تنظیمات امن پنل در سرور کامل نیست.',
+          };
+          throw new Error(messages[data.error] || 'درخواست انجام نشد؛ دوباره تلاش کن.');
+        }
+        return data;
+      }
+
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const token = input.value.trim();
-        if (!token) return;
-        input.value = '';
+        const token = tokenInput.value.trim();
+        const panelKey = keyInput.value.trim();
+        if (!token || !panelKey) return;
+        pendingToken = '';
+        pendingPanelKey = '';
+        tokenInput.value = '';
+        keyInput.value = '';
         results.replaceChildren();
         button.disabled = true;
-        showStatus('در حال بررسی پیام‌های اخیر ربات…', 'loading');
+        showStatus('در حال پیدا کردن گفت‌وگوهای اخیر…', 'loading');
 
         try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            mode: 'cors',
-            credentials: 'omit',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token }),
-          });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok || data.ok !== true) {
-            const messages = {
-              rubika_rejected_token: 'روبیکا توکن را نپذیرفت؛ توکن را بررسی کن.',
-              rubika_timeout: 'پاسخ روبیکا دیر رسید؛ کمی بعد دوباره تلاش کن.',
-              rubika_unavailable: 'اتصال به روبیکا برقرار نشد؛ دوباره تلاش کن.',
-              rubika_invalid_response: 'پاسخ روبیکا قابل‌خواندن نبود.',
-              invalid_token: 'توکن واردشده معتبر نیست.',
-            };
-            throw new Error(messages[data.error] || 'دریافت شناسه انجام نشد؛ دوباره تلاش کن.');
-          }
+          const data = await send({ action: 'lookup', botToken: token, panelKey });
           if (!Array.isArray(data.chatIds) || data.chatIds.length === 0) {
-            showStatus('هنوز پیامی دریافت نشده. از پیوی ربات /start بفرست و دوباره تلاش کن.', 'error');
+            showStatus('پیامی پیدا نشد. از پیوی ربات /start بفرست و دوباره تلاش کن.', 'error');
             return;
           }
+          pendingToken = token;
+          pendingPanelKey = panelKey;
+          showStatus('چت خصوصی خودت را انتخاب کن؛ با ذخیره، هر دو مقدار رمزگذاری و در دیتابیس نگهداری می‌شوند.', 'success');
 
-          showStatus('شناسه‌های پیدا‌شده؛ چت خصوصی خودت را در Supabase ثبت کن:', 'success');
-          for (const chatId of data.chatIds) {
-            const row = document.createElement('div');
+          for (const [index, chatId] of data.chatIds.entries()) {
+            const row = document.createElement('label');
             row.className = 'result';
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'selected-chat-id';
+            radio.value = chatId;
+            radio.required = true;
+            radio.checked = index === 0;
             const value = document.createElement('code');
             value.textContent = chatId;
-            const copy = document.createElement('button');
-            copy.type = 'button';
-            copy.className = 'copy';
-            copy.textContent = 'کپی';
-            copy.addEventListener('click', async () => {
-              try {
-                await navigator.clipboard.writeText(chatId);
-                copy.textContent = 'کپی شد';
-              } catch {
-                copy.textContent = 'کپی نشد';
-              }
-            });
-            row.append(value, copy);
+            row.append(radio, value);
             results.append(row);
           }
+
+          const save = document.createElement('button');
+          save.type = 'button';
+          save.className = 'submit';
+          save.textContent = 'رمزگذاری و ذخیرهٔ توکن و Chat ID';
+          save.addEventListener('click', async () => {
+            const selected = results.querySelector('input[name="selected-chat-id"]:checked');
+            if (!selected || !pendingToken || !pendingPanelKey) return;
+            save.disabled = true;
+            showStatus('در حال اعتبارسنجی و ذخیرهٔ رمزگذاری‌شده…', 'loading');
+            try {
+              await send({
+                action: 'save',
+                botToken: pendingToken,
+                panelKey: pendingPanelKey,
+                chatId: selected.value,
+              });
+              pendingToken = '';
+              pendingPanelKey = '';
+              results.replaceChildren();
+              showStatus('انجام شد؛ توکن و Chat ID به‌صورت رمزگذاری‌شده در دیتابیس ذخیره شدند.', 'success');
+            } catch (error) {
+              save.disabled = false;
+              showStatus(error instanceof Error ? error.message : 'خطای ارتباطی؛ دوباره تلاش کن.', 'error');
+            }
+          });
+          results.append(save);
         } catch (error) {
+          pendingToken = '';
+          pendingPanelKey = '';
           showStatus(error instanceof Error ? error.message : 'خطای ارتباطی؛ دوباره تلاش کن.', 'error');
         } finally {
           button.disabled = false;

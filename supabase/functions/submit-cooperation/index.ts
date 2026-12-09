@@ -47,6 +47,19 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function fromBase64(value: string): Uint8Array {
+  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+}
+
+async function decryptSecret(value: string, secret: string): Promise<string> {
+  const [ivText, cipherText] = value.split(".");
+  if (!ivText || !cipherText) throw new Error("invalid_ciphertext");
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+  const key = await crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["decrypt"]);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(ivText) }, key, fromBase64(cipherText));
+  return new TextDecoder().decode(plaintext);
+}
+
 function requiredEnv(name: string): string {
   const value = Deno.env.get(name)?.trim();
   if (!value) throw new Error(`Missing ${name}`);
@@ -116,8 +129,6 @@ Deno.serve(async (req: Request) => {
   let supabaseUrl: string;
   let serviceKey: string;
   let rateLimitSalt: string;
-  const botToken = Deno.env.get("RUBIKA_BOT_TOKEN")?.trim() ?? "";
-  const chatId = Deno.env.get("RUBIKA_CHAT_ID")?.trim() ?? "";
   try {
     supabaseUrl = requiredEnv("SUPABASE_URL");
     serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
@@ -184,26 +195,42 @@ Deno.serve(async (req: Request) => {
 
   let notificationSent = false;
   let notificationError = "";
-  if (!botToken || !chatId) {
-    notificationError = "rubika_not_configured";
-  } else {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8_000);
-    try {
-      const rubika = await fetch(`https://botapi.rubika.ir/v3/${encodeURIComponent(botToken)}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, text: message }),
-        signal: controller.signal,
-      });
-      const result = await rubika.json().catch(() => ({}));
-      notificationSent = rubika.ok && (!result?.status || result.status === "OK");
-      if (!notificationSent) notificationError = `rubika_http_${rubika.status}`;
-    } catch (error) {
-      notificationError = error instanceof DOMException && error.name === "AbortError" ? "rubika_timeout" : "rubika_network_error";
-    } finally {
-      clearTimeout(timeout);
+  let botToken = "";
+  let chatId = "";
+  try {
+    const configResponse = await supabaseRequest(supabaseUrl, serviceKey, "rubika_bot_config?select=token_cipher,chat_id_cipher&id=eq.1");
+    const configRows = configResponse.ok ? await configResponse.json().catch(() => []) : [];
+    const config = Array.isArray(configRows) ? configRows[0] : null;
+    const encryptionSecret = Deno.env.get("RUBIKA_CONFIG_ENCRYPTION_KEY")?.trim() ?? "";
+    if (!config || !encryptionSecret) {
+      notificationError = "rubika_not_configured";
+    } else {
+      botToken = await decryptSecret(String(config.token_cipher), encryptionSecret);
+      chatId = await decryptSecret(String(config.chat_id_cipher), encryptionSecret);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8_000);
+      try {
+        const rubika = await fetch(`https://botapi.rubika.ir/v3/${encodeURIComponent(botToken)}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text: message }),
+          signal: controller.signal,
+        });
+        const result = await rubika.json().catch(() => ({}));
+        notificationSent = rubika.ok && (!result?.status || String(result.status).toUpperCase() === "OK");
+        if (!notificationSent) notificationError = `rubika_http_${rubika.status}`;
+      } catch (error) {
+        notificationError = error instanceof DOMException && error.name === "AbortError" ? "rubika_timeout" : "rubika_network_error";
+      } finally {
+        clearTimeout(timeout);
+      }
     }
+  } catch {
+    notificationError = "rubika_config_unavailable";
+    console.error("rubika_config_read_failed", requestId);
+  } finally {
+    botToken = "";
+    chatId = "";
   }
 
   const statusUpdate = await supabaseRequest(supabaseUrl, serviceKey, `cooperation_requests?id=eq.${encodeURIComponent(requestId)}`, {
